@@ -19,8 +19,11 @@ export abstract class BaseController implements Controller {
   }
 
   public addRoute(route: Route): void {
+    const middlewares = (route.middlewares ?? []).map((middleware) =>
+      asyncHandler(middleware.execute.bind(middleware)),
+    );
     const wrappedHandler = asyncHandler(route.handler.bind(this));
-    this._router[route.method](route.path, wrappedHandler);
+    this._router[route.method](route.path, ...middlewares, wrappedHandler);
     this.logger.info(`Зарегистрирован маршрут: ${route.method.toUpperCase()} ${route.path}`);
   }
 
