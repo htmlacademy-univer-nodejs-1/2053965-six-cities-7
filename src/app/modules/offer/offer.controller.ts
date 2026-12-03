@@ -2,9 +2,10 @@ import type {Request, Response} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
+import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
 import type {CreateOfferDto} from './dto/create-offer.dto.js';
 import type {UpdateOfferDto} from './dto/update-offer.dto.js';
@@ -29,11 +30,13 @@ export class OfferController extends BaseController {
     super(logger);
 
     this.logger.info('Регистрация маршрутов OfferController...');
+    const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
     this.addRoute({path: '/offers', method: HttpMethod.Post, handler: this.create});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Put, handler: this.update});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Put, handler: this.update, middlewares: [validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
@@ -44,6 +47,12 @@ export class OfferController extends BaseController {
   }
 
   public async create({body}: CreateRequest, res: Response): Promise<void> {
+    const authorId = body?.authorId;
+
+    if (typeof authorId !== 'string' || !isObjectIdOrHexString(authorId)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'authorId должен быть корректным ObjectId', 'OfferController');
+    }
+
     const offer = await this.offerService.create({...body, postDate: new Date()});
     this.created(res, fillDTO(OfferRdo, offer));
   }

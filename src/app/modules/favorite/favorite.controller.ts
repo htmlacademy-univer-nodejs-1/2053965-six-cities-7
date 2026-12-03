@@ -2,9 +2,10 @@ import type {Request, Response} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
+import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import {OfferShortRdo, type OfferServiceInterface} from '../offer/index.js';
 
@@ -23,9 +24,11 @@ export class FavoriteController extends BaseController {
     super(logger);
 
     this.logger.info('Регистрация маршрутов FavoriteController...');
+    const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+
     this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.add});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.remove});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.add, middlewares: [validateOfferId]});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.remove, middlewares: [validateOfferId]});
   }
 
   public async index(req: Request, res: Response): Promise<void> {
@@ -56,12 +59,16 @@ export class FavoriteController extends BaseController {
   private async getUserId(req: Request): Promise<string> {
     const userId = req.get(MOCK_USER_HEADER);
 
-    if (!userId) {
+    if (userId === undefined) {
       throw new HttpError(
         StatusCodes.UNAUTHORIZED,
         `Не передан заголовок ${MOCK_USER_HEADER} (временная замена токена)`,
         'FavoriteController',
       );
+    }
+
+    if (!isObjectIdOrHexString(userId)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, `«${MOCK_USER_HEADER}» должен быть корректным ObjectId`, 'FavoriteController');
     }
 
     if (!await this.userService.findById(userId)) {
