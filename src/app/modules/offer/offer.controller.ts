@@ -2,13 +2,13 @@ import type {Request, Response} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
-import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import type {UserServiceInterface} from '../user/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
-import type {CreateOfferDto} from './dto/create-offer.dto.js';
-import type {UpdateOfferDto} from './dto/update-offer.dto.js';
+import {CreateOfferDto} from './dto/create-offer.dto.js';
+import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferRdo} from './rdo/offer.rdo.js';
 import {OfferShortRdo} from './rdo/offer-short.rdo.js';
 
@@ -26,6 +26,7 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
+    @inject(Component.UserService) private readonly userService: UserServiceInterface,
   ) {
     super(logger);
 
@@ -33,9 +34,19 @@ export class OfferController extends BaseController {
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
 
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
-    this.addRoute({path: '/offers', method: HttpMethod.Post, handler: this.create});
+    this.addRoute({
+      path: '/offers',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)],
+    });
     this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId]});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Put, handler: this.update, middlewares: [validateOfferId]});
+    this.addRoute({
+      path: '/offers/:offerId',
+      method: HttpMethod.Put,
+      handler: this.update,
+      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
+    });
     this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
@@ -47,10 +58,8 @@ export class OfferController extends BaseController {
   }
 
   public async create({body}: CreateRequest, res: Response): Promise<void> {
-    const authorId = body?.authorId;
-
-    if (typeof authorId !== 'string' || !isObjectIdOrHexString(authorId)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'authorId должен быть корректным ObjectId', 'OfferController');
+    if (!await this.userService.findById(body.authorId)) {
+      throw new HttpError(StatusCodes.NOT_FOUND, `Автор с id «${body.authorId}» не найден`, 'OfferController');
     }
 
     const offer = await this.offerService.create({...body, postDate: new Date()});
@@ -92,7 +101,12 @@ export class OfferController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, `Неизвестный город «${params.city}»`, 'OfferController');
     }
 
-    const offers = query.isPremium === 'true'
+    const {isPremium} = query;
+    if (isPremium !== undefined && isPremium !== 'true' && isPremium !== 'false') {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Параметр isPremium должен быть true или false', 'OfferController');
+    }
+
+    const offers = isPremium === 'true'
       ? await this.offerService.findPremiumByCity(params.city)
       : await this.offerService.findByCity(params.city);
 

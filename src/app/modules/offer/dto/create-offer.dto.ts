@@ -1,18 +1,9 @@
-import {City, Amenity, Coordinates, OfferType} from '../../../../shared/types/index.js';
+import {IsMongoId} from 'class-validator';
+import {OfferFieldsDto} from './offer-fields.dto.js';
 
-export class CreateOfferDto {
-  public title!: string;
-  public description!: string;
+export class CreateOfferDto extends OfferFieldsDto {
   public postDate!: Date;
-  public city!: City;
-  public previewImage!: string;
-  public photos!: string[];
-  public isPremium!: boolean;
-  public type!: OfferType;
-  public rooms!: number;
-  public guests!: number;
-  public price!: number;
-  public amenities!: Amenity[];
+
+  @IsMongoId()
   public authorId!: string;
-  public coordinates!: Coordinates;
 }
