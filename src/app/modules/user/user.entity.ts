@@ -1,6 +1,7 @@
 import {prop, modelOptions, defaultClasses, getModelForClass, Ref} from '@typegoose/typegoose';
 import {getUserTypes, User, UserType} from '../../../shared/types/index.js';
 import {createHash} from 'node:crypto';
+import {length as isLength} from 'class-validator';
 import {Types} from 'mongoose';
 import type {OfferEntity} from '../offer/index.js';
 
@@ -16,8 +17,7 @@ export class UserEntity extends defaultClasses.TimeStamps implements User {
   @prop({
     required: true,
     trim: true,
-    minlength: 1,
-    maxlength: 15,
+    validate: (value: string) => isLength(value, 1, 15),
   })
   public name!: string;
 

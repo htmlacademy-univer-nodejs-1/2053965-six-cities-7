@@ -1,4 +1,5 @@
 import {prop, modelOptions, defaultClasses, getModelForClass, Ref} from '@typegoose/typegoose';
+import {length as isLength} from 'class-validator';
 import {UserEntity} from '../user/index.js';
 import {OfferEntity} from '../offer/index.js';
 
@@ -14,8 +15,7 @@ export class CommentEntity extends defaultClasses.TimeStamps {
   @prop({
     required: true,
     trim: true,
-    minlength: 5,
-    maxlength: 1024,
+    validate: (value: string) => isLength(value, 5, 1024),
   })
   public text!: string;
 

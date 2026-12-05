@@ -4,17 +4,18 @@ import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import type {UserServiceInterface} from '../user/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
-import type {CreateOfferDto} from './dto/create-offer.dto.js';
-import type {UpdateOfferDto} from './dto/update-offer.dto.js';
+import {CreateOfferDto} from './dto/create-offer.dto.js';
+import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferRdo} from './rdo/offer.rdo.js';
 import {OfferShortRdo} from './rdo/offer-short.rdo.js';
 
 type OfferParams = {offerId: string} | ParamsDictionary;
 type CityParams = {city: string} | ParamsDictionary;
 
-type IndexRequest = Request<Record<string, string>, unknown, unknown, {limit?: string}>;
+type IndexRequest = Request<Record<string, string>, unknown, unknown, {limit?: unknown}>;
 type CreateRequest = Request<Record<string, string>, unknown, CreateOfferDto>;
 type ShowRequest = Request<OfferParams>;
 type UpdateRequest = Request<OfferParams, unknown, UpdateOfferDto>;
@@ -25,15 +26,28 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
+    @inject(Component.UserService) private readonly userService: UserServiceInterface,
   ) {
     super(logger);
 
     this.logger.info('Регистрация маршрутов OfferController...');
+    const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
-    this.addRoute({path: '/offers', method: HttpMethod.Post, handler: this.create});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Put, handler: this.update});
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete});
+    this.addRoute({
+      path: '/offers',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)],
+    });
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId]});
+    this.addRoute({
+      path: '/offers/:offerId',
+      method: HttpMethod.Put,
+      handler: this.update,
+      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
+    });
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
@@ -44,7 +58,15 @@ export class OfferController extends BaseController {
   }
 
   public async create({body}: CreateRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.create({...body, postDate: new Date()});
+    if (!Number.isInteger(body.rating * 10)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Рейтинг должен содержать не более одного знака после запятой', 'OfferController');
+    }
+
+    if (!await this.userService.findById(body.authorId)) {
+      throw new HttpError(StatusCodes.NOT_FOUND, `Автор с id «${body.authorId}» не найден`, 'OfferController');
+    }
+
+    const offer = await this.offerService.create({...body, postDate: new Date(body.postDate)});
     this.created(res, fillDTO(OfferRdo, offer));
   }
 
@@ -83,21 +105,26 @@ export class OfferController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, `Неизвестный город «${params.city}»`, 'OfferController');
     }
 
-    const offers = query.isPremium === 'true'
+    const {isPremium} = query;
+    if (isPremium !== undefined && isPremium !== 'true' && isPremium !== 'false') {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Параметр isPremium должен быть true или false', 'OfferController');
+    }
+
+    const offers = isPremium === 'true'
       ? await this.offerService.findPremiumByCity(params.city)
       : await this.offerService.findByCity(params.city);
 
     this.ok(res, fillDTO(OfferShortRdo, offers));
   }
 
-  private parseLimit(limit?: string): number | undefined {
+  private parseLimit(limit: unknown): number | undefined {
     if (limit === undefined) {
       return undefined;
     }
 
-    const parsedLimit = Number(limit);
+    const parsedLimit = typeof limit === 'string' && /^\d+$/.test(limit) ? Number(limit) : NaN;
 
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+    if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Параметр limit должен быть целым числом больше 0', 'OfferController');
     }
 

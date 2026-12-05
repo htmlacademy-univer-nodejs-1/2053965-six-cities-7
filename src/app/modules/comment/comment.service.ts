@@ -5,7 +5,7 @@ import {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import {CommentServiceInterface} from './comment-service.interface.js';
 import {CommentEntity} from './comment.entity.js';
-import {CreateCommentDto} from './dto/create-comment.dto.js';
+import type {CreateCommentData} from './dto/create-comment.dto.js';
 import {OfferServiceInterface} from '../offer/index.js';
 
 const DEFAULT_COMMENT_COUNT = 50;
@@ -20,7 +20,7 @@ export class CommentService implements CommentServiceInterface {
     private readonly offerService: OfferServiceInterface,
   ) {}
 
-  public async create(dto: CreateCommentDto): Promise<DocumentType<CommentEntity>> {
+  public async create(dto: CreateCommentData): Promise<DocumentType<CommentEntity>> {
     const {authorId, ...commentData} = dto;
     const comment = await this.commentModel.create({...commentData, author: authorId});
     this.logger.info(`Добавлен комментарий к предложению: ${dto.offerId}`);

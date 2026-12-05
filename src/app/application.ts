@@ -1,10 +1,12 @@
 import express, {Express} from 'express';
 import {inject, injectable} from 'inversify';
+import {fileURLToPath} from 'node:url';
 import type {Config, RestSchema} from './config/index.js';
 import {getMongoURI, type DatabaseClient} from './database/index.js';
 import type {Logger} from '../shared/libs/index.js';
 import {Component} from '../shared/types/index.js';
 import type {Controller, ExceptionFilter} from './rest/index.js';
+import {DEFAULT_USER_AVATAR} from './modules/user/index.js';
 
 @injectable()
 export class Application {
@@ -17,6 +19,7 @@ export class Application {
     @inject(Component.ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
     @inject(Component.UserController) private readonly userController: Controller,
     @inject(Component.OfferController) private readonly offerController: Controller,
+    @inject(Component.CommentController) private readonly commentController: Controller,
     @inject(Component.FavoriteController) private readonly favoriteController: Controller,
   ) {
     this.server = express();
@@ -60,8 +63,11 @@ export class Application {
   }
 
   private initControllers(): void {
+    const defaultAvatarPath = fileURLToPath(new URL('../../markup/img/avatar-max.jpg', import.meta.url));
+    this.server.get(DEFAULT_USER_AVATAR, (_req, res) => res.sendFile(defaultAvatarPath));
     this.server.use('/users', this.userController.router);
     this.server.use(this.offerController.router);
+    this.server.use(this.commentController.router);
     this.server.use('/favorites', this.favoriteController.router);
   }
 
