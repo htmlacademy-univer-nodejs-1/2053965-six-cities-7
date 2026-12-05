@@ -1,6 +1,7 @@
 import type {NextFunction, Request, Response} from 'express';
 import {StatusCodes, getReasonPhrase} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
+import {mongo} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import {HttpError} from '../errors/http-error.js';
@@ -15,6 +16,16 @@ export class AppExceptionFilter implements ExceptionFilter {
   public catch(error: Error, req: Request, res: Response, _next: NextFunction): void {
     if (error instanceof HttpError) {
       return this.handleHttpError(error, res);
+    }
+
+    if ('type' in error && error.type === 'entity.parse.failed') {
+      res.status(StatusCodes.BAD_REQUEST).json({error: 'Некорректный JSON'});
+      return;
+    }
+
+    if (error instanceof mongo.MongoServerError && error.code === 11000 && error.keyPattern?.email) {
+      res.status(StatusCodes.CONFLICT).json({error: 'Пользователь с таким email уже существует'});
+      return;
     }
 
     this.handleServerError(error, req, res);
