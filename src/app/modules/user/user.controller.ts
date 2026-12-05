@@ -4,10 +4,10 @@ import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
-import {BaseController, HttpError, HttpMethod, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateDtoMiddleware, fillDTO} from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
-import type {CreateUserDto} from './dto/create-user.dto.js';
-import type {LoginUserDto} from './dto/login-user.dto.js';
+import {CreateUserDto} from './dto/create-user.dto.js';
+import {LoginUserDto} from './dto/login-user.dto.js';
 import {UserRdo} from './rdo/user.rdo.js';
 
 type CreateUserRequest = Request<Record<string, string>, unknown, CreateUserDto>;
@@ -23,13 +23,23 @@ export class UserController extends BaseController {
     super(logger);
 
     this.logger.info('Регистрация маршрутов UserController...');
-    this.addRoute({path: '/register', method: HttpMethod.Post, handler: this.register});
-    this.addRoute({path: '/login', method: HttpMethod.Post, handler: this.login});
+    this.addRoute({
+      path: '/register',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+    });
+    this.addRoute({
+      path: '/login',
+      method: HttpMethod.Post,
+      handler: this.login,
+      middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
+    });
     this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout});
     this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status});
   }
 
-  public async register({body}: CreateUserRequest, res: Response): Promise<void> {
+  public async create({body}: CreateUserRequest, res: Response): Promise<void> {
     const existsUser = await this.userService.findByEmail(body.email);
 
     if (existsUser) {
