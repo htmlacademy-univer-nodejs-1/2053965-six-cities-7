@@ -2,7 +2,8 @@ openapi: 3.0.3
 info:
   title: API сервер для проекта «Шесть городов»
   description: |-
-    * Список ресурсов и маршрутов сервера «Шесть городов».
+    На текущем этапе маршруты доступны без токена. При создании предложений и комментариев
+    запрос указывает автора, а при работе с избранным — владельца списка.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -26,16 +27,14 @@ paths:
   /users/register:
     post:
       tags: [users]
-      summary: Регистрация пользователя
-      description: Создаёт нового пользователя. Доступно только анонимным клиентам.
-      security: []
+      summary: Регистрация пользователя.
+      description: Создаёт пользователя. Если аватар не указан, в ответе возвращается путь к аватару по умолчанию.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/createUser'
-
       responses:
         '201':
           description: Пользователь зарегистрирован.
@@ -44,84 +43,90 @@ paths:
               schema:
                 $ref: '#/components/schemas/user'
         '400':
-          description: Ошибка валидации данных.
-        '403':
-          description: Клиент уже авторизован.
+          $ref: '#/components/responses/BadRequest'
         '409':
           description: Пользователь с таким email уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /users/login:
     post:
       tags: [users]
-      summary: Авторизация пользователя
-      description: Проверяет email и пароль, возвращает токен.
-      security: []
+      summary: Проверка email и пароля.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/loginUser'
-
       responses:
-        '200':
-          description: Успешная авторизация.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Неверный email или пароль.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/token'
-        '401':
-          description: Неверный email или пароль.
+                $ref: '#/components/schemas/error'
+        '501':
+          description: Учётные данные верны. Выдача токена ещё не реализована.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /users/logout:
     post:
       tags: [users]
-      summary: Выход из системы
-      description: Завершает сеанс пользователя. Доступно только авторизованным клиентам.
-      security:
-        - bearerAuth: []
-
+      summary: Выход из системы.
       responses:
-        '200':
-          description: Успешный выход.
-        '401':
-          description: Пользователь не авторизован.
+        '501':
+          description: Выход из системы ещё не реализован.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /users/status:
     get:
       tags: [users]
-      summary: Проверка состояния пользователя
-      description: Возвращает информацию об авторизованном пользователе по токену.
-      security:
-        - bearerAuth: []
-
+      summary: Проверка состояния пользователя.
       responses:
-        '200':
-          description: Пользователь авторизован.
+        '501':
+          description: Проверка состояния пользователя ещё не реализована.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/user'
-        '401':
-          description: Пользователь не авторизован.
+                $ref: '#/components/schemas/error'
+
+  /static/avatars/default.jpg:
+    get:
+      tags: [users]
+      summary: Аватар пользователя по умолчанию.
+      responses:
+        '200':
+          description: Изображение аватара.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
 
   /offers:
     get:
       tags: [offers]
       summary: Список предложений по аренде.
-      description: Возвращает список предложений по аренде.
-      security:
-        - {}
-        - bearerAuth: []
+      description: Возвращает предложения по дате публикации, начиная с новых.
       parameters:
         - name: limit
           in: query
-          description: Количество возвращаемых предложений.
+          description: Максимальное количество возвращаемых предложений.
           schema:
             type: integer
             minimum: 1
             default: 60
-
       responses:
         '200':
           description: Список предложений.
@@ -131,20 +136,19 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offerShort'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
     post:
       tags: [offers]
       summary: Создание нового предложения по аренде.
-      description: Создаёт новое предложение. Доступно только авторизованным клиентам.
-      security:
-        - bearerAuth: []
+      description: Создаёт предложение от имени пользователя с указанным authorId. Дату публикации устанавливает сервер.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/createOffer'
-
       responses:
         '201':
           description: Предложение по аренде создано.
@@ -153,26 +157,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/offer'
         '400':
-          description: Ошибка валидации данных.
-        '401':
-          description: Пользователь не авторизован.
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/AuthorNotFound'
 
   /offers/{offerId}:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
     get:
       tags: [offers]
       summary: Детальная информация о предложении по аренде.
-      description: Возвращает все поля предложения. Комментарии не включены, только их количество.
-      security:
-        - {}
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Возвращает предложение и количество комментариев к нему.
       responses:
         '200':
           description: Предложение по аренде.
@@ -180,30 +175,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          $ref: '#/components/responses/OfferNotFound'
 
     put:
       tags: [offers]
       summary: Редактирование предложения по аренде.
-      description: Редактирует существующее предложение по аренде.
-      security:
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Обновляет переданные поля предложения. Если переданы координаты, требуются широта и долгота.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/createOffer'
-
+              $ref: '#/components/schemas/updateOffer'
       responses:
         '200':
           description: Предложение обновлено.
@@ -212,37 +198,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/offer'
         '400':
-          description: Ошибка валидации данных.
-        '401':
-          description: Пользователь не авторизован.
-        '403':
-          description: Нельзя редактировать чужое предложение.
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          $ref: '#/components/responses/OfferNotFound'
 
     delete:
       tags: [offers]
       summary: Удаление предложения по аренде.
-      description: Удаляет предложение по аренде.
-      security:
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Удаляет предложение и его комментарии.
       responses:
         '204':
           description: Предложение удалено.
-        '401':
-          description: Пользователь не авторизован.
-        '403':
-          description: Нельзя удалить чужое предложение.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          $ref: '#/components/responses/OfferNotFound'
 
   /cities/{city}/offers:
     get:
@@ -250,11 +220,7 @@ paths:
       summary: Предложения города.
       description: >-
         Возвращает предложения указанного города, сначала новые.
-        Если передан isPremium=true, возвращаются только премиальные предложения, не больше 3.
-      security:
-        - {}
-        - bearerAuth: []
-
+        Если передан isPremium=true, возвращает до 3 премиальных предложений.
       parameters:
         - name: city
           in: path
@@ -266,7 +232,7 @@ paths:
           description: Вернуть только премиальные предложения.
           schema:
             type: boolean
-
+            default: false
       responses:
         '200':
           description: Список предложений города.
@@ -276,23 +242,16 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offerShort'
+        '400':
+          $ref: '#/components/responses/BadRequest'
 
   /offers/{offerId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
     get:
       tags: [comments]
       summary: Комментарии к предложению по аренде.
-      description: Возвращает до 50 последних комментариев.
-      security:
-        - {}
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Возвращает до 50 последних комментариев, начиная с новых.
       responses:
         '200':
           description: Список комментариев.
@@ -302,28 +261,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/OfferNotFound'
 
     post:
       tags: [comments]
       summary: Добавление комментария.
-      description: Добавляет новый комментарий к предложению. Доступно только авторизованным клиентам.
-      security:
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Добавляет комментарий к предложению от имени пользователя с указанным authorId.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/createComment'
-
       responses:
         '201':
           description: Комментарий добавлен.
@@ -332,20 +284,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/comment'
         '400':
-          description: Ошибка валидации данных.
-        '401':
-          description: Пользователь не авторизован.
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          description: Предложение или автор не найдены.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /favorites:
+    parameters:
+      - $ref: '#/components/parameters/FavoriteUserId'
     get:
       tags: [favorites]
       summary: Список избранных предложений.
-      description: Возвращает все предложения, добавленные пользователем в избранное.
-      security:
-        - bearerAuth: []
-
+      description: Возвращает все предложения из списка пользователя, указанного в X-User-Id.
       responses:
         '200':
           description: Избранные предложения.
@@ -355,62 +308,99 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offerShort'
-        '401':
-          description: Пользователь не авторизован.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Пользователь не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /favorites/{offerId}:
+    parameters:
+      - $ref: '#/components/parameters/FavoriteUserId'
+      - $ref: '#/components/parameters/OfferId'
     put:
       tags: [favorites]
       summary: Добавление в избранное.
-      description: Добавляет предложение в избранное.
-      security:
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      description: Добавляет предложение в список пользователя, указанного в X-User-Id.
       responses:
         '204':
           description: Предложение добавлено в избранное.
-        '401':
-          description: Пользователь не авторизован.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          $ref: '#/components/responses/FavoriteResourceNotFound'
 
     delete:
       tags: [favorites]
-      summary: Удаление из избранного
-      description: Убирает предложение из избранного.
-      security:
-        - bearerAuth: []
-
-      parameters:
-        - name: offerId
-          in: path
-          required: true
-          schema:
-            type: string
-
+      summary: Удаление из избранного.
+      description: Убирает предложение из списка пользователя, указанного в X-User-Id.
       responses:
         '204':
           description: Предложение удалено из избранного.
-        '401':
-          description: Пользователь не авторизован.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
-          description: Предложение не найдено.
+          $ref: '#/components/responses/FavoriteResourceNotFound'
 
 components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+  parameters:
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      description: Идентификатор предложения.
+      schema:
+        $ref: '#/components/schemas/objectId'
+    FavoriteUserId:
+      name: X-User-Id
+      in: header
+      required: true
+      description: Временный идентификатор пользователя, чей список избранного используется.
+      schema:
+        $ref: '#/components/schemas/objectId'
+
+  responses:
+    BadRequest:
+      description: Отсутствует обязательный параметр либо запрос содержит некорректные данные.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    OfferNotFound:
+      description: Предложение не найдено.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    AuthorNotFound:
+      description: Автор не найден.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    FavoriteResourceNotFound:
+      description: Пользователь или предложение не найдены.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
 
   schemas:
+    error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    objectId:
+      type: string
+      pattern: '^[0-9a-fA-F]{24}$'
+      example: 6329c3d6a04ab1061c6425ea
+
     city:
       type: string
       enum: [Paris, Cologne, Brussels, Amsterdam, Hamburg, Dusseldorf]
@@ -423,57 +413,57 @@ components:
 
     coordinates:
       type: object
+      additionalProperties: false
       required: [latitude, longitude]
       properties:
         latitude:
           type: number
+          minimum: -90
+          maximum: 90
           example: 48.85661
         longitude:
           type: number
+          minimum: -180
+          maximum: 180
           example: 2.351499
 
     loginUser:
       type: object
+      additionalProperties: false
       required: [email, password]
       properties:
-        email:
+        email: &loginEmail
           type: string
           format: email
           example: keks@htmlacademy.ru
-        password:
+        password: &loginPassword
           type: string
           minLength: 6
           maxLength: 12
           example: '123456'
 
     createUser:
-      allOf:
-        - $ref: '#/components/schemas/loginUser'
-        - type: object
-          required: [name, type]
-          properties:
-            name:
-              type: string
-              minLength: 1
-              maxLength: 15
-              example: Keks
-            avatar:
-              type: string
-              description: Необязательное. Путь к изображению .jpg или .png.
-              pattern: '\.(jpg|png)$'
-              example: keks.jpg
-            type:
-              type: string
-              enum: [regular, pro]
-              example: regular
-
-    token:
       type: object
-      required: [token]
+      additionalProperties: false
+      required: [email, password, name, type]
       properties:
-        token:
+        email: *loginEmail
+        password: *loginPassword
+        name:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+          description: Имя. Пробелы по краям удаляются перед проверкой длины.
+          minLength: 1
+          maxLength: 15
+          example: Keks
+        avatar:
+          type: string
+          description: Путь к изображению .jpg или .png.
+          pattern: '\.(jpg|png)$'
+          example: keks.jpg
+        type:
+          type: string
+          enum: [regular, pro]
+          example: regular
 
     user:
       type: object
@@ -490,72 +480,103 @@ components:
           example: keks@htmlacademy.ru
         avatar:
           type: string
-          example: /static/avatars/keks.jpg
+          example: /static/avatars/default.jpg
         type:
           type: string
           enum: [regular, pro]
           example: regular
 
-    createOffer:
+    offerFields:
       type: object
       required:
         [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates]
-      properties:
-        title:
+      properties: &offerProperties
+        title: &offerTitle
           type: string
+          description: Название. Пробелы по краям удаляются перед проверкой длины.
           minLength: 10
           maxLength: 100
           example: Уютная квартира c видом на Эйфелеву башню
-        description:
+        description: &offerDescription
           type: string
+          description: Описание. Пробелы по краям удаляются перед проверкой длины.
           minLength: 20
           maxLength: 1024
           example: Просторная квартира с панорамным видом на Эйфелеву башню, идеально для романтического отдыха вдвоём
-        city:
+        city: &offerCity
           $ref: '#/components/schemas/city'
-        previewImage:
+        previewImage: &offerPreviewImage
           type: string
+          pattern: '\.([jJ][pP][eE]?[gG]|[pP][nN][gG])$'
           example: preview-image.jpg
-        photos:
+        photos: &offerPhotos
           type: array
           minItems: 6
           maxItems: 6
           items:
             type: string
+            pattern: '\S'
           example: [img1.jpg, img2.jpg, img3.jpg, img4.jpg, img5.jpg, img6.jpg]
-        isPremium:
+        isPremium: &offerIsPremium
           type: boolean
           example: true
-        type:
+        type: &offerType
           $ref: '#/components/schemas/offerType'
-        rooms:
+        rooms: &offerRooms
           type: integer
           minimum: 1
           maximum: 8
           example: 2
-        guests:
+        guests: &offerGuests
           type: integer
           minimum: 1
           maximum: 10
           example: 4
-        price:
+        price: &offerPrice
           type: integer
           minimum: 100
           maximum: 100000
           example: 1500
-        amenities:
+        amenities: &offerAmenities
           type: array
           minItems: 1
           items:
             type: string
             enum: [Breakfast, Air conditioning, Laptop friendly workspace, Baby seat, Washer, Towels, Fridge]
           example: [Breakfast, Towels]
-        coordinates:
+        coordinates: &offerCoordinates
           $ref: '#/components/schemas/coordinates'
+
+    createOffer:
+      type: object
+      additionalProperties: false
+      required:
+        [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates, authorId]
+      properties:
+        title: *offerTitle
+        description: *offerDescription
+        city: *offerCity
+        previewImage: *offerPreviewImage
+        photos: *offerPhotos
+        isPremium: *offerIsPremium
+        type: *offerType
+        rooms: *offerRooms
+        guests: *offerGuests
+        price: *offerPrice
+        amenities: *offerAmenities
+        coordinates: *offerCoordinates
+        authorId:
+          $ref: '#/components/schemas/objectId'
+
+    updateOffer:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties: *offerProperties
 
     offer:
       allOf:
-        - $ref: '#/components/schemas/createOffer'
+        - $ref: '#/components/schemas/offerFields'
         - type: object
           required: [id, postDate, rating, isFavorite, author, commentsCount]
           properties:
@@ -573,6 +594,7 @@ components:
               example: 4.5
             isFavorite:
               type: boolean
+              description: На текущем этапе в этом ответе возвращается false.
               example: false
             author:
               $ref: '#/components/schemas/user'
@@ -599,6 +621,7 @@ components:
           $ref: '#/components/schemas/city'
         isFavorite:
           type: boolean
+          description: Возвращается true для списка избранного и false для остальных списков.
           example: true
         isPremium:
           type: boolean
@@ -618,30 +641,33 @@ components:
 
     createComment:
       type: object
-      required: [text, rating]
+      additionalProperties: false
+      required: [text, rating, authorId]
       properties:
-        text:
+        text: &commentText
           type: string
+          description: Текст. Пробелы по краям удаляются перед проверкой длины.
           minLength: 5
           maxLength: 1024
           example: Отличное жильё!
-        rating:
+        rating: &commentRating
           type: number
           minimum: 1
           maximum: 5
           example: 5
+        authorId:
+          $ref: '#/components/schemas/objectId'
 
     comment:
-      allOf:
-        - $ref: '#/components/schemas/createComment'
-        - type: object
-          required: [id, postDate, author]
-          properties:
-            id:
-              type: string
-              example: 6329c3d6a04ab1061c6425ea
-            postDate:
-              type: string
-              format: date-time
-            author:
-              $ref: '#/components/schemas/user'
+      type: object
+      required: [id, text, rating, postDate, author]
+      properties:
+        id:
+          $ref: '#/components/schemas/objectId'
+        text: *commentText
+        rating: *commentRating
+        postDate:
+          type: string
+          format: date-time
+        author:
+          $ref: '#/components/schemas/user'
