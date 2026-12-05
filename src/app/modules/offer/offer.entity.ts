@@ -1,4 +1,5 @@
 import {prop, modelOptions, defaultClasses, getModelForClass, Ref} from '@typegoose/typegoose';
+import {length as isLength} from 'class-validator';
 import {
   City,
   OfferType,
@@ -23,16 +24,14 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({
     required: true,
     trim: true,
-    minlength: 10,
-    maxlength: 100,
+    validate: (value: string) => isLength(value, 10, 100),
   })
   public title!: string;
 
   @prop({
     required: true,
     trim: true,
-    minlength: 20,
-    maxlength: 1024,
+    validate: (value: string) => isLength(value, 20, 1024),
   })
   public description!: string;
 
@@ -46,13 +45,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   })
   public city!: City;
 
-  @prop({
-    required: true,
-    match: [
-      /\.(jpg|jpeg|png)$/i,
-      'Превью изображение должно быть в формате jpg, jpeg или png'
-    ],
-  })
+  @prop({required: true})
   public previewImage!: string;
 
   @prop({

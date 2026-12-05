@@ -6,6 +6,8 @@ import {
 import {getAmenities, getCities, getOfferTypes} from '../../../../shared/types/index.js';
 import type {Amenity, City, Coordinates, OfferType} from '../../../../shared/types/index.js';
 
+const IMAGE_LINK = /^(?:https?:\/\/[^\s:/?#]+(?::\d+)?(?:[/?#]\S*)?|[^\s:?#]+\.[a-z\d]+(?:[?#]\S*)?)$/i;
+
 class CoordinatesDto implements Coordinates {
   @IsDefined()
   @IsNumber()
@@ -34,14 +36,13 @@ export class OfferFieldsDto {
   @IsIn(getCities())
   public city!: City;
 
-  @IsString()
-  @Matches(/\.(jpg|jpeg|png)$/i)
+  @Matches(IMAGE_LINK)
   public previewImage!: string;
 
   @IsArray()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
-  @Matches(/\S/, {each: true})
+  @Matches(IMAGE_LINK, {each: true})
   public photos!: string[];
 
   @IsBoolean()

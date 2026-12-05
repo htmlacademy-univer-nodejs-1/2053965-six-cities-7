@@ -1,11 +1,11 @@
 import {DocumentType} from '@typegoose/typegoose';
 import {City} from '../../../shared/types/index.js';
 import {OfferEntity} from './offer.entity.js';
-import {CreateOfferDto} from './dto/create-offer.dto.js';
+import type {CreateOfferData} from './dto/create-offer.dto.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 
 export interface OfferServiceInterface {
-  create(dto: CreateOfferDto): Promise<DocumentType<OfferEntity>>;
+  create(dto: CreateOfferData): Promise<DocumentType<OfferEntity>>;
   find(limit?: number): Promise<DocumentType<OfferEntity>[]>;
   findById(id: string): Promise<DocumentType<OfferEntity> | null>;
   findByCity(city: City, limit?: number): Promise<DocumentType<OfferEntity>[]>;

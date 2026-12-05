@@ -15,7 +15,7 @@ import {OfferShortRdo} from './rdo/offer-short.rdo.js';
 type OfferParams = {offerId: string} | ParamsDictionary;
 type CityParams = {city: string} | ParamsDictionary;
 
-type IndexRequest = Request<Record<string, string>, unknown, unknown, {limit?: string}>;
+type IndexRequest = Request<Record<string, string>, unknown, unknown, {limit?: unknown}>;
 type CreateRequest = Request<Record<string, string>, unknown, CreateOfferDto>;
 type ShowRequest = Request<OfferParams>;
 type UpdateRequest = Request<OfferParams, unknown, UpdateOfferDto>;
@@ -58,11 +58,15 @@ export class OfferController extends BaseController {
   }
 
   public async create({body}: CreateRequest, res: Response): Promise<void> {
+    if (!Number.isInteger(body.rating * 10)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Рейтинг должен содержать не более одного знака после запятой', 'OfferController');
+    }
+
     if (!await this.userService.findById(body.authorId)) {
       throw new HttpError(StatusCodes.NOT_FOUND, `Автор с id «${body.authorId}» не найден`, 'OfferController');
     }
 
-    const offer = await this.offerService.create({...body, postDate: new Date()});
+    const offer = await this.offerService.create({...body, postDate: new Date(body.postDate)});
     this.created(res, fillDTO(OfferRdo, offer));
   }
 
@@ -113,14 +117,14 @@ export class OfferController extends BaseController {
     this.ok(res, fillDTO(OfferShortRdo, offers));
   }
 
-  private parseLimit(limit?: string): number | undefined {
+  private parseLimit(limit: unknown): number | undefined {
     if (limit === undefined) {
       return undefined;
     }
 
-    const parsedLimit = Number(limit);
+    const parsedLimit = typeof limit === 'string' && /^\d+$/.test(limit) ? Number(limit) : NaN;
 
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+    if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Параметр limit должен быть целым числом больше 0', 'OfferController');
     }
 

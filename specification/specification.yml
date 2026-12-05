@@ -126,6 +126,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 9007199254740991
             default: 60
       responses:
         '200':
@@ -142,7 +143,7 @@ paths:
     post:
       tags: [offers]
       summary: Создание нового предложения по аренде.
-      description: Создаёт предложение от имени пользователя с указанным authorId. Дату публикации устанавливает сервер.
+      description: Создаёт предложение с указанными автором, датой публикации и рейтингом.
       requestBody:
         required: true
         content:
@@ -507,7 +508,7 @@ components:
           $ref: '#/components/schemas/city'
         previewImage: &offerPreviewImage
           type: string
-          pattern: '\.([jJ][pP][eE]?[gG]|[pP][nN][gG])$'
+          description: Ссылка HTTP(S) или относительный путь к файлу изображения.
           example: preview-image.jpg
         photos: &offerPhotos
           type: array
@@ -515,7 +516,7 @@ components:
           maxItems: 6
           items:
             type: string
-            pattern: '\S'
+            description: Ссылка HTTP(S) или относительный путь к файлу изображения.
           example: [img1.jpg, img2.jpg, img3.jpg, img4.jpg, img5.jpg, img6.jpg]
         isPremium: &offerIsPremium
           type: boolean
@@ -551,7 +552,7 @@ components:
       type: object
       additionalProperties: false
       required:
-        [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates, authorId]
+        [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates, authorId, postDate, rating]
       properties:
         title: *offerTitle
         description: *offerDescription
@@ -567,6 +568,16 @@ components:
         coordinates: *offerCoordinates
         authorId:
           $ref: '#/components/schemas/objectId'
+        postDate:
+          type: string
+          format: date-time
+          example: '2026-01-02T03:04:05.000Z'
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+          multipleOf: 0.1
+          example: 4.5
 
     updateOffer:
       type: object
@@ -588,7 +599,7 @@ components:
               format: date-time
             rating:
               type: number
-              description: Средняя оценка из комментариев, один знак после запятой. 0 — оценок ещё нет.
+              description: Начальный рейтинг или средняя оценка из комментариев, один знак после запятой. Для предложений без начальной оценки может быть 0.
               minimum: 0
               maximum: 5
               example: 4.5

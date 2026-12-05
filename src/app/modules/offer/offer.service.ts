@@ -4,7 +4,7 @@ import {Logger} from '../../../shared/libs/index.js';
 import {City, Component} from '../../../shared/types/index.js';
 import {OfferServiceInterface} from './offer-service.interface.js';
 import {OfferEntity} from './offer.entity.js';
-import {CreateOfferDto} from './dto/create-offer.dto.js';
+import type {CreateOfferData} from './dto/create-offer.dto.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import type {CommentEntity} from '../comment/comment.entity.js';
 import type {UserEntity} from '../user/user.entity.js';
@@ -25,7 +25,7 @@ export class OfferService implements OfferServiceInterface {
   ) {
   }
 
-  public async create(dto: CreateOfferDto): Promise<DocumentType<OfferEntity>> {
+  public async create(dto: CreateOfferData): Promise<DocumentType<OfferEntity>> {
     const {authorId, ...offerData} = dto;
     const offer = await this.offerModel.create({...offerData, author: authorId});
     await offer.populate('author');
