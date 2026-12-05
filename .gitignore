@@ -13,5 +13,6 @@ coverage
 
 *.tsv
 /generated/
+/uploads/
 
 .env

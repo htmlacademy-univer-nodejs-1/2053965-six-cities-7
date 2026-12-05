@@ -1,6 +1,7 @@
 import express, {Express} from 'express';
 import {inject, injectable} from 'inversify';
 import {fileURLToPath} from 'node:url';
+import {mkdir} from 'node:fs/promises';
 import type {Config, RestSchema} from './config/index.js';
 import {getMongoURI, type DatabaseClient} from './database/index.js';
 import type {Logger} from '../shared/libs/index.js';
@@ -32,7 +33,7 @@ export class Application {
     await this.initDb();
 
     this.logger.info('Регистрация middleware...');
-    this.initMiddleware();
+    await this.initMiddleware();
 
     this.logger.info('Регистрация контроллеров...');
     this.initControllers();
@@ -58,7 +59,10 @@ export class Application {
     return this.databaseClient.connect(mongoUri);
   }
 
-  private initMiddleware(): void {
+  private async initMiddleware(): Promise<void> {
+    const uploadDirectory = this.config.get('uploadDirectory');
+    await mkdir(uploadDirectory, {recursive: true});
+    this.server.use('/uploads', express.static(uploadDirectory));
     this.server.use(express.json());
   }
 

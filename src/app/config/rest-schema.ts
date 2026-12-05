@@ -7,6 +7,7 @@ config();
 convict.addFormats(validators);
 
 export type RestSchema = {
+  uploadDirectory: string;
   port: number;
   dbHost: string;
   salt: string;
@@ -17,6 +18,16 @@ export type RestSchema = {
 };
 
 export const configSchema = convict<RestSchema>({
+  uploadDirectory: {
+    doc: 'Директория для пользовательских файлов',
+    format: (value: unknown) => {
+      if (typeof value !== 'string' || !value.trim()) {
+        throw new Error('Укажите директорию в UPLOAD_DIRECTORY');
+      }
+    },
+    default: '',
+    env: 'UPLOAD_DIRECTORY',
+  },
   port: {
     doc: 'Порт приложения',
     format: 'port',
