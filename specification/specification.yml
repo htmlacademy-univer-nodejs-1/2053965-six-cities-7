@@ -101,6 +101,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/error'
 
+  /users/{userId}/avatar:
+    post:
+      tags: [users]
+      summary: Загрузить аватар пользователя.
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{24}$'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+            encoding:
+              avatar:
+                contentType: image/jpeg, image/png
+      responses:
+        '204':
+          description: Аватар сохранён.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Пользователь не найден.
+        '415':
+          description: Допускаются только JPEG и PNG.
+
   /static/avatars/default.jpg:
     get:
       tags: [users]

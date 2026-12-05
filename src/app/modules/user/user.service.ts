@@ -33,6 +33,11 @@ export class UserService implements UserServiceInterface {
     return (await this.userModel.exists({_id: id})) !== null;
   }
 
+  public async updateAvatar(id: string, avatar: string): Promise<boolean> {
+    const result = await this.userModel.updateOne({_id: id}, {$set: {avatar}}, {runValidators: true}).exec();
+    return result.matchedCount > 0;
+  }
+
   public async findById(id: string): Promise<DocumentType<UserEntity> | null> {
     return this.userModel.findById(id).exec();
   }
