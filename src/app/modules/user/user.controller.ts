@@ -1,10 +1,14 @@
-import type {Request, Response} from 'express';
+import type {NextFunction, Request, Response} from 'express';
+import {unlink} from 'node:fs/promises';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
-import {BaseController, HttpError, HttpMethod, ValidateDtoMiddleware, fillDTO} from '../../rest/index.js';
+import {
+  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, UploadFileMiddleware,
+  ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO,
+} from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
 import {LoginUserDto} from './dto/login-user.dto.js';
@@ -37,6 +41,42 @@ export class UserController extends BaseController {
     });
     this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout});
     this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status});
+    const avatarPath = '/:userId/avatar';
+    this.addRoute({
+      path: avatarPath,
+      method: HttpMethod.Post,
+      handler: this.uploadAvatar,
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+        new UploadFileMiddleware('avatar', this.config.get('uploadDirectory')),
+        new DocumentExistsMiddleware(this.userService, 'userId'),
+      ],
+    });
+    this.router.use(avatarPath, this.removeRejectedAvatar.bind(this));
+  }
+
+  private async uploadAvatar({params, file}: Request, res: Response): Promise<void> {
+    if (!file) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Требуется файл аватара');
+    }
+
+    if (!await this.userService.updateAvatar(params.userId, `/uploads/${file.filename}`)) {
+      throw new HttpError(StatusCodes.NOT_FOUND, 'Пользователь не найден');
+    }
+
+    this.noContent(res);
+  }
+
+  private async removeRejectedAvatar(error: Error, req: Request, _res: Response, next: NextFunction): Promise<void> {
+    if (req.file) {
+      try {
+        await unlink(req.file.path);
+      } catch (cleanupError) {
+        this.logger.error(`Не удалось удалить отклонённый аватар: ${cleanupError}`);
+      }
+    }
+
+    next(error);
   }
 
   public async create({body}: CreateUserRequest, res: Response): Promise<void> {

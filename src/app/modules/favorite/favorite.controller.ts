@@ -4,7 +4,7 @@ import {inject, injectable} from 'inversify';
 import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO, type Middleware} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO, type Middleware} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import {OfferShortRdo, type OfferServiceInterface} from '../offer/index.js';
 
@@ -13,9 +13,7 @@ const USER_ID_HEADER = 'X-User-Id';
 type FavoriteResponse = Response<unknown, {userId?: string}>;
 
 class ValidateFavoriteUserMiddleware implements Middleware {
-  constructor(private readonly userService: UserServiceInterface) {}
-
-  public async execute(req: Request, res: FavoriteResponse, next: NextFunction): Promise<void> {
+  public execute(req: Request, res: FavoriteResponse, next: NextFunction): void {
     const userId = req.get(USER_ID_HEADER);
 
     if (userId === undefined) {
@@ -24,10 +22,6 @@ class ValidateFavoriteUserMiddleware implements Middleware {
 
     if (!isObjectIdOrHexString(userId)) {
       throw new HttpError(StatusCodes.BAD_REQUEST, `«${USER_ID_HEADER}» должен быть корректным ObjectId`, 'ValidateFavoriteUserMiddleware');
-    }
-
-    if (!await this.userService.findById(userId)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, `Пользователь с id «${userId}» не найден`, 'ValidateFavoriteUserMiddleware');
     }
 
     res.locals.userId = userId;
@@ -40,16 +34,18 @@ export class FavoriteController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.UserService) private readonly userService: UserServiceInterface,
-    @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
+    @inject(Component.OfferService) offerService: OfferServiceInterface,
   ) {
     super(logger);
 
     this.logger.info('Регистрация маршрутов FavoriteController...');
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
-    const validateUser = new ValidateFavoriteUserMiddleware(this.userService);
-    const validateFavorite = [validateOfferId, validateUser];
+    const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
+    const validateUser = new ValidateFavoriteUserMiddleware();
+    const userExists = new DocumentExistsMiddleware(this.userService, USER_ID_HEADER, 'headers');
+    const validateFavorite = [validateOfferId, validateUser, userExists, offerExists];
 
-    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [validateUser]});
+    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [validateUser, userExists]});
     this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.create, middlewares: validateFavorite});
     this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: validateFavorite});
   }
@@ -63,15 +59,11 @@ export class FavoriteController extends BaseController {
   }
 
   public async create({params}: Request, res: FavoriteResponse): Promise<void> {
-    await this.checkOfferExists(params.offerId);
-
     await this.userService.addToFavorites(this.getUserId(res), params.offerId);
     this.noContent(res);
   }
 
   public async delete({params}: Request, res: FavoriteResponse): Promise<void> {
-    await this.checkOfferExists(params.offerId);
-
     await this.userService.removeFromFavorites(this.getUserId(res), params.offerId);
     this.noContent(res);
   }
@@ -82,11 +74,5 @@ export class FavoriteController extends BaseController {
     }
 
     return locals.userId;
-  }
-
-  private async checkOfferExists(offerId: string): Promise<void> {
-    if (!await this.offerService.exists(offerId)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, `Предложение с id «${offerId}» не найдено`, 'FavoriteController');
-    }
   }
 }

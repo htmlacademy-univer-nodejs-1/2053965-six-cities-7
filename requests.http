@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:3000
+# Подставьте id существующего пользователя из ответа на регистрацию.
+@userId = 507f1f77bcf86cd799439011
+
+### Загрузить аватар пользователя
+POST {{baseUrl}}/users/{{userId}}/avatar
+Content-Type: multipart/form-data; boundary=AvatarBoundary
+
+--AvatarBoundary
+Content-Disposition: form-data; name="avatar"; filename="avatar-max.jpg"
+Content-Type: image/jpeg
+
+< ./markup/img/avatar-max.jpg
+--AvatarBoundary--

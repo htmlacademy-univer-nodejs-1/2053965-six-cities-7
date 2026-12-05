@@ -6,6 +6,8 @@ import type {OfferEntity} from '../offer/index.js';
 export interface UserServiceInterface {
   create(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>>;
   findByEmail(email: string): Promise<DocumentType<UserEntity> | null>;
+  exists(id: string): Promise<boolean>;
+  updateAvatar(id: string, avatar: string): Promise<boolean>;
   findById(id: string): Promise<DocumentType<UserEntity> | null>;
   findOrCreate(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>>;
   verifyUser(email: string, password: string, salt: string): Promise<DocumentType<UserEntity> | null>;

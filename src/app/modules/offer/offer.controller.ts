@@ -4,7 +4,7 @@ import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
 import {CreateOfferDto} from './dto/create-offer.dto.js';
@@ -26,28 +26,31 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
-    @inject(Component.UserService) private readonly userService: UserServiceInterface,
+    @inject(Component.UserService) userService: UserServiceInterface,
   ) {
     super(logger);
 
     this.logger.info('Регистрация маршрутов OfferController...');
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+    const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
+
+    const authorExists = new DocumentExistsMiddleware(userService, 'authorId', 'body');
 
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
     this.addRoute({
       path: '/offers',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)],
+      middlewares: [new ValidateDtoMiddleware(CreateOfferDto), authorExists],
     });
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId, offerExists]});
     this.addRoute({
       path: '/offers/:offerId',
       method: HttpMethod.Put,
       handler: this.update,
-      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
+      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true), offerExists],
     });
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId, offerExists]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
@@ -58,14 +61,6 @@ export class OfferController extends BaseController {
   }
 
   public async create({body}: CreateRequest, res: Response): Promise<void> {
-    if (!Number.isInteger(body.rating * 10)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Рейтинг должен содержать не более одного знака после запятой', 'OfferController');
-    }
-
-    if (!await this.userService.findById(body.authorId)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, `Автор с id «${body.authorId}» не найден`, 'OfferController');
-    }
-
     const offer = await this.offerService.create({...body, postDate: new Date(body.postDate)});
     this.created(res, fillDTO(OfferRdo, offer));
   }
