@@ -1,6 +1,7 @@
 export {HttpMethod} from './types/http-method.enum.js';
 export type {Route} from './types/route.interface.js';
 export type {Middleware} from './middleware/middleware.interface.js';
+export {DocumentExistsMiddleware, type DocumentExistsService} from './middleware/document-exists.middleware.js';
 export {ValidateObjectIdMiddleware} from './middleware/validate-object-id.middleware.js';
 export {ValidateDtoMiddleware} from './middleware/validate-dto.middleware.js';
 export type {Controller} from './controller/controller.interface.js';
