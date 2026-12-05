@@ -19,6 +19,7 @@ export class Application {
     @inject(Component.ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
     @inject(Component.UserController) private readonly userController: Controller,
     @inject(Component.OfferController) private readonly offerController: Controller,
+    @inject(Component.CommentController) private readonly commentController: Controller,
     @inject(Component.FavoriteController) private readonly favoriteController: Controller,
   ) {
     this.server = express();
@@ -66,6 +67,7 @@ export class Application {
     this.server.get(DEFAULT_USER_AVATAR, (_req, res) => res.sendFile(defaultAvatarPath));
     this.server.use('/users', this.userController.router);
     this.server.use(this.offerController.router);
+    this.server.use(this.commentController.router);
     this.server.use('/favorites', this.favoriteController.router);
   }
 
