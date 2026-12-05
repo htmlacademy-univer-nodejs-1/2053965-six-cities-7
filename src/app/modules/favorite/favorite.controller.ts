@@ -1,18 +1,39 @@
-import type {Request, Response} from 'express';
-import type {ParamsDictionary} from 'express-serve-static-core';
+import type {NextFunction, Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO, type Middleware} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import {OfferShortRdo, type OfferServiceInterface} from '../offer/index.js';
 
-const MOCK_USER_HEADER = 'X-User-Id';
+const USER_ID_HEADER = 'X-User-Id';
 
-type FavoriteParams = {offerId: string} | ParamsDictionary;
-type FavoriteRequest = Request<FavoriteParams>;
+type FavoriteResponse = Response<unknown, {userId?: string}>;
+
+class ValidateFavoriteUserMiddleware implements Middleware {
+  constructor(private readonly userService: UserServiceInterface) {}
+
+  public async execute(req: Request, res: FavoriteResponse, next: NextFunction): Promise<void> {
+    const userId = req.get(USER_ID_HEADER);
+
+    if (userId === undefined) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, `Не передан заголовок ${USER_ID_HEADER}`, 'ValidateFavoriteUserMiddleware');
+    }
+
+    if (!isObjectIdOrHexString(userId)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, `«${USER_ID_HEADER}» должен быть корректным ObjectId`, 'ValidateFavoriteUserMiddleware');
+    }
+
+    if (!await this.userService.findById(userId)) {
+      throw new HttpError(StatusCodes.NOT_FOUND, `Пользователь с id «${userId}» не найден`, 'ValidateFavoriteUserMiddleware');
+    }
+
+    res.locals.userId = userId;
+    next();
+  }
+}
 
 @injectable()
 export class FavoriteController extends BaseController {
@@ -25,57 +46,42 @@ export class FavoriteController extends BaseController {
 
     this.logger.info('Регистрация маршрутов FavoriteController...');
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+    const validateUser = new ValidateFavoriteUserMiddleware(this.userService);
+    const validateFavorite = [validateOfferId, validateUser];
 
-    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.add, middlewares: [validateOfferId]});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.remove, middlewares: [validateOfferId]});
+    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [validateUser]});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.create, middlewares: validateFavorite});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: validateFavorite});
   }
 
-  public async index(req: Request, res: Response): Promise<void> {
-    const userId = await this.getUserId(req);
-    const offers = await this.userService.findFavorites(userId);
+  public async index(_req: Request, res: FavoriteResponse): Promise<void> {
+    const offers = await this.userService.findFavorites(this.getUserId(res));
 
     const favorites = offers.map((offer) => ({...fillDTO(OfferShortRdo, offer), isFavorite: true}));
 
     this.ok(res, favorites);
   }
 
-  public async add(req: FavoriteRequest, res: Response): Promise<void> {
-    const userId = await this.getUserId(req);
-    await this.checkOfferExists(req.params.offerId);
+  public async create({params}: Request, res: FavoriteResponse): Promise<void> {
+    await this.checkOfferExists(params.offerId);
 
-    await this.userService.addToFavorites(userId, req.params.offerId);
+    await this.userService.addToFavorites(this.getUserId(res), params.offerId);
     this.noContent(res);
   }
 
-  public async remove(req: FavoriteRequest, res: Response): Promise<void> {
-    const userId = await this.getUserId(req);
-    await this.checkOfferExists(req.params.offerId);
+  public async delete({params}: Request, res: FavoriteResponse): Promise<void> {
+    await this.checkOfferExists(params.offerId);
 
-    await this.userService.removeFromFavorites(userId, req.params.offerId);
+    await this.userService.removeFromFavorites(this.getUserId(res), params.offerId);
     this.noContent(res);
   }
 
-  private async getUserId(req: Request): Promise<string> {
-    const userId = req.get(MOCK_USER_HEADER);
-
-    if (userId === undefined) {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        `Не передан заголовок ${MOCK_USER_HEADER} (временная замена токена)`,
-        'FavoriteController',
-      );
+  private getUserId({locals}: FavoriteResponse): string {
+    if (locals.userId === undefined) {
+      throw new Error('В запросе к избранному отсутствует проверенный идентификатор пользователя');
     }
 
-    if (!isObjectIdOrHexString(userId)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, `«${MOCK_USER_HEADER}» должен быть корректным ObjectId`, 'FavoriteController');
-    }
-
-    if (!await this.userService.findById(userId)) {
-      throw new HttpError(StatusCodes.UNAUTHORIZED, `Пользователь с id «${userId}» не найден`, 'FavoriteController');
-    }
-
-    return userId;
+    return locals.userId;
   }
 
   private async checkOfferExists(offerId: string): Promise<void> {
