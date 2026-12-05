@@ -11,11 +11,12 @@ export class DocumentExistsMiddleware implements Middleware {
   constructor(
     private readonly service: DocumentExistsService,
     private readonly paramName: string,
+    private readonly source: 'params' | 'body' | 'headers' = 'params',
   ) {}
 
-  public async execute({params}: Request, _res: Response, next: NextFunction): Promise<void> {
-    const id = params[this.paramName];
-    if (!await this.service.exists(id)) {
+  public async execute(req: Request, _res: Response, next: NextFunction): Promise<void> {
+    const id = this.source === 'headers' ? req.get(this.paramName) : req[this.source][this.paramName];
+    if (!id || !await this.service.exists(id)) {
       throw new HttpError(StatusCodes.NOT_FOUND, `Документ с ${this.paramName}=${id} не найден`, 'DocumentExistsMiddleware');
     }
 

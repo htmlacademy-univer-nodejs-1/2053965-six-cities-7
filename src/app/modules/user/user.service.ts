@@ -29,6 +29,10 @@ export class UserService implements UserServiceInterface {
     return this.userModel.findOne({ email: email.trim().toLowerCase(), }).exec();
   }
 
+  public async exists(id: string): Promise<boolean> {
+    return (await this.userModel.exists({_id: id})) !== null;
+  }
+
   public async findById(id: string): Promise<DocumentType<UserEntity> | null> {
     return this.userModel.findById(id).exec();
   }
