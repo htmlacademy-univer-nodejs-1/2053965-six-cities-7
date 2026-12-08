@@ -7,7 +7,7 @@ import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
 import {
-  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, UploadFileMiddleware,
+  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, UploadFileMiddleware,
   ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO,
 } from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
@@ -40,14 +40,16 @@ export class UserController extends BaseController {
       handler: this.login,
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
-    this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout});
-    this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status});
+    const requireAuth = new RequireAuthMiddleware();
+    this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout, middlewares: [requireAuth]});
+    this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status, middlewares: [requireAuth]});
     const avatarPath = '/:userId/avatar';
     this.addRoute({
       path: avatarPath,
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
+        new RequireAuthMiddleware((req) => req.params.userId),
         new ValidateObjectIdMiddleware('userId'),
         new UploadFileMiddleware('avatar', this.config.get('uploadDirectory')),
         new DocumentExistsMiddleware(this.userService, 'userId'),

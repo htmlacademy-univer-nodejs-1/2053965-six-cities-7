@@ -4,7 +4,7 @@ import {inject, injectable} from 'inversify';
 import {isObjectIdOrHexString} from 'mongoose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, ValidateObjectIdMiddleware, fillDTO, type Middleware} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, ValidateObjectIdMiddleware, fillDTO, type Middleware} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import {OfferShortRdo, type OfferServiceInterface} from '../offer/index.js';
 
@@ -41,11 +41,12 @@ export class FavoriteController extends BaseController {
     this.logger.info('Регистрация маршрутов FavoriteController...');
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
+    const requireAuth = new RequireAuthMiddleware((req) => req.get(USER_ID_HEADER));
     const validateUser = new ValidateFavoriteUserMiddleware();
     const userExists = new DocumentExistsMiddleware(this.userService, USER_ID_HEADER, 'headers');
-    const validateFavorite = [validateOfferId, validateUser, userExists, offerExists];
+    const validateFavorite = [requireAuth, validateOfferId, validateUser, userExists, offerExists];
 
-    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [validateUser, userExists]});
+    this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [requireAuth, validateUser, userExists]});
     this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.create, middlewares: validateFavorite});
     this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: validateFavorite});
   }

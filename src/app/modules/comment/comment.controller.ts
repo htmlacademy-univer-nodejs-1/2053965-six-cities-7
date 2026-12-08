@@ -3,7 +3,7 @@ import type {ParamsDictionary} from 'express-serve-static-core';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, DocumentExistsMiddleware, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpMethod, RequireAuthMiddleware, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {OfferServiceInterface} from '../offer/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import type {CommentServiceInterface} from './comment-service.interface.js';
@@ -33,7 +33,7 @@ export class CommentController extends BaseController {
       path,
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [validateOfferId, new ValidateDtoMiddleware(CreateCommentDto), offerExists, authorExists],
+      middlewares: [new RequireAuthMiddleware((req) => req.body?.authorId), validateOfferId, new ValidateDtoMiddleware(CreateCommentDto), offerExists, authorExists],
     });
   }
 
