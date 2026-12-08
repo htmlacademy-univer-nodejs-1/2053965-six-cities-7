@@ -1,10 +1,219 @@
+# Выполняйте запросы сверху вниз на тестовой базе. Каждый прогон создаёт предложение.
+# Для проверки срока задайте expiredToken в http-client.private.env.json:
+# используйте JWT этого сервера, выданный более часа назад при том же JWT_SECRET.
 @baseUrl = http://localhost:3000
-# Подставьте token из ответа POST /users/login.
-@token =
+@ownerEmail = owner@example.test
+@readerEmail = reader@example.test
+@password = demo-pass123
+
+### Зарегистрировать автора в тестовой базе (при повторном запуске допустим 409)
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+  "email": "{{ownerEmail}}",
+  "password": "{{password}}",
+  "name": "owner",
+  "type": "regular"
+}
+
+> {%
+  client.test("Пользователь готов к входу", () => client.assert([201, 409].includes(response.status)));
+%}
+
+### Вход автора
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "{{ownerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  if (response.status === 200) client.global.set("ownerToken", response.body.token);
+%}
+
+### Зарегистрировать читателя в тестовой базе (при повторном запуске допустим 409)
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+  "email": "{{readerEmail}}",
+  "password": "{{password}}",
+  "name": "reader",
+  "type": "regular"
+}
+
+> {%
+  client.test("Пользователь готов к входу", () => client.assert([201, 409].includes(response.status)));
+%}
+
+### Вход читателя
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "{{readerEmail}}",
+  "password": "{{password}}"
+}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  if (response.status === 200) client.global.set("readerToken", response.body.token);
+%}
+
+### Вход с неверным паролем
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+  "email": "{{readerEmail}}",
+  "password": "incorrect"
+}
+
+> {%
+  client.test("HTTP 401", () => client.assert(response.status === 401));
+%}
+
+### Автор создаёт предложение
+< {%
+  request.variables.set("postDate", new Date().toISOString());
+%}
+POST {{baseUrl}}/offers
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "title": "Квартира рядом с парком",
+  "description": "Светлая квартира в тихом районе Парижа.",
+  "city": "Paris",
+  "previewImage": "preview.jpg",
+  "photos": [
+    "1.jpg",
+    "2.jpg",
+    "3.jpg",
+    "4.jpg",
+    "5.jpg",
+    "6.jpg"
+  ],
+  "isPremium": true,
+  "type": "apartment",
+  "rooms": 1,
+  "guests": 2,
+  "price": 150,
+  "amenities": [
+    "Washer"
+  ],
+  "coordinates": {
+    "latitude": 48.86,
+    "longitude": 2.35
+  },
+  "postDate": "{{postDate}}",
+  "rating": 4
+}
+
+> {%
+  client.test("HTTP 201", () => client.assert(response.status === 201));
+  if (response.status === 201) client.global.set("offerId", response.body.id);
+%}
+
+### Гость видит список предложений
+GET {{baseUrl}}/offers
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  const offer = response.body.find(item => item.id === client.global.get("offerId"));
+  client.test("Флаг созданного предложения", () => client.assert(offer && offer.isFavorite === false));
+  client.test("Для гостя все флаги false", () => client.assert(response.body.every(item => item.isFavorite === false)));
+%}
+
+### Избранное закрыто для гостя
+GET {{baseUrl}}/favorites
+
+> {%
+  client.test("HTTP 401", () => client.assert(response.status === 401));
+%}
+
+### Читатель пытается изменить цену чужого предложения
+PUT {{baseUrl}}/offers/{{offerId}}
+Authorization: Bearer {{readerToken}}
+Content-Type: application/json
+
+{
+  "price": 999
+}
+
+> {%
+  client.test("HTTP 403", () => client.assert(response.status === 403));
+%}
+
+### Цена после отклонённого изменения
+GET {{baseUrl}}/offers/{{offerId}}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  client.test("Исходная цена сохранена", () => client.assert(response.body.price === 150));
+%}
+
+### Читатель добавляет предложение в избранное
+PUT {{baseUrl}}/favorites/{{offerId}}
+Authorization: Bearer {{readerToken}}
+
+> {%
+  client.test("HTTP 204", () => client.assert(response.status === 204));
+%}
+
+### Читатель видит отметку в общем списке
+GET {{baseUrl}}/offers
+Authorization: Bearer {{readerToken}}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  const offer = response.body.find(item => item.id === client.global.get("offerId"));
+  client.test("Флаг созданного предложения", () => client.assert(offer && offer.isFavorite === true));
+%}
+
+### У автора то же предложение без отметки
+GET {{baseUrl}}/offers
+Authorization: Bearer {{ownerToken}}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  const offer = response.body.find(item => item.id === client.global.get("offerId"));
+  client.test("Флаг созданного предложения", () => client.assert(offer && offer.isFavorite === false));
+%}
+
+### Читатель удаляет предложение из избранного
+DELETE {{baseUrl}}/favorites/{{offerId}}
+Authorization: Bearer {{readerToken}}
+
+> {%
+  client.test("HTTP 204", () => client.assert(response.status === 204));
+%}
+
+### Отметка исчезла из списка читателя
+GET {{baseUrl}}/offers
+Authorization: Bearer {{readerToken}}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  const offer = response.body.find(item => item.id === client.global.get("offerId"));
+  client.test("Флаг созданного предложения", () => client.assert(offer && offer.isFavorite === false));
+%}
+
+### Просроченный JWT даже на публичном маршруте
+GET {{baseUrl}}/offers
+Authorization: Bearer {{expiredToken}}
+
+> {%
+  client.test("HTTP 401", () => client.assert(response.status === 401));
+%}
 
 ### Загрузить аватар пользователя
 POST {{baseUrl}}/users/avatar
-Authorization: Bearer {{token}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=AvatarBoundary
 
 --AvatarBoundary
