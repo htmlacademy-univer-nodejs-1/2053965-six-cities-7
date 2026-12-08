@@ -117,7 +117,13 @@ export class UserController extends BaseController {
     throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Выход ещё не реализован', 'UserController');
   }
 
-  public async status(_req: Request, _res: Response): Promise<void> {
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Проверка статуса ещё не реализована', 'UserController');
+  public async status(req: Request, res: Response): Promise<void> {
+    const user = await this.userService.findById(requireUserId(req));
+    if (!user) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Пользователь токена не найден', 'UserController');
+    }
+
+    res.set('Cache-Control', 'no-store');
+    this.ok(res, fillDTO(UserRdo, user));
   }
 }

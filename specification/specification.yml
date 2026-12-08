@@ -102,10 +102,16 @@ paths:
       security:
         - bearerAuth: []
       tags: [users]
-      summary: Проверка состояния пользователя.
+      summary: Получить профиль текущего пользователя.
       responses:
-        '501':
-          description: Проверка состояния пользователя ещё не реализована.
+        '200':
+          description: Профиль владельца JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        '401':
+          description: Токен отсутствует, недействителен или относится к удалённому пользователю.
           content:
             application/json:
               schema:

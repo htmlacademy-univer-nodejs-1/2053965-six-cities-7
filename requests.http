@@ -64,6 +64,23 @@ Content-Type: application/json
   if (response.status === 200) client.global.set("readerToken", response.body.token);
 %}
 
+### Профиль читателя
+GET {{baseUrl}}/users/status
+Authorization: Bearer {{readerToken}}
+
+> {%
+  client.test("HTTP 200", () => client.assert(response.status === 200));
+  client.test("Профиль владельца токена", () => client.assert(response.body.email === request.variables.get("readerEmail")));
+  client.test("Только публичные поля", () => client.assert(Object.keys(response.body).sort().join(",") === "avatar,email,id,name,type"));
+%}
+
+### Проверка статуса без токена
+GET {{baseUrl}}/users/status
+
+> {%
+  client.test("HTTP 401", () => client.assert(response.status === 401));
+%}
+
 ### Вход с неверным паролем
 POST {{baseUrl}}/users/login
 Content-Type: application/json
