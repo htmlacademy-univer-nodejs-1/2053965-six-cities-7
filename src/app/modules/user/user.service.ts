@@ -60,6 +60,11 @@ export class UserService implements UserServiceInterface {
     return user;
   }
 
+  public async findFavoriteIds(userId: string): Promise<Set<string>> {
+    const user = await this.userModel.findById(userId, 'favorites').lean().exec();
+    return new Set(user?.favorites?.map(String));
+  }
+
   public async findFavorites(userId: string): Promise<DocumentType<OfferEntity>[]> {
     const user = await this.userModel
       .findById(userId)

@@ -2,12 +2,13 @@ import type {NextFunction, Request, Response} from 'express';
 import {unlink} from 'node:fs/promises';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
+import {SignJWT} from 'jose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
 import {
-  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, UploadFileMiddleware,
-  ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO,
+  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, UploadFileMiddleware,
+  ValidateDtoMiddleware, requireUserId, fillDTO,
 } from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
@@ -39,28 +40,29 @@ export class UserController extends BaseController {
       handler: this.login,
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
-    this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout});
-    this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status});
-    const avatarPath = '/:userId/avatar';
+    const requireAuth = new RequireAuthMiddleware();
+    this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout, middlewares: [requireAuth]});
+    this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status, middlewares: [requireAuth]});
+    const avatarPath = '/avatar';
     this.addRoute({
       path: avatarPath,
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new ValidateObjectIdMiddleware('userId'),
+        requireAuth,
+        new DocumentExistsMiddleware(this.userService, 'userId', requireUserId),
         new UploadFileMiddleware('avatar', this.config.get('uploadDirectory')),
-        new DocumentExistsMiddleware(this.userService, 'userId'),
       ],
     });
     this.router.use(avatarPath, this.removeRejectedAvatar.bind(this));
   }
 
-  private async uploadAvatar({params, file}: Request, res: Response): Promise<void> {
-    if (!file) {
+  private async uploadAvatar(req: Request, res: Response): Promise<void> {
+    if (!req.file) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Требуется файл аватара');
     }
 
-    if (!await this.userService.updateAvatar(params.userId, `/uploads/${file.filename}`)) {
+    if (!await this.userService.updateAvatar(requireUserId(req), `/uploads/${req.file.filename}`)) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Пользователь не найден');
     }
 
@@ -94,21 +96,34 @@ export class UserController extends BaseController {
     this.created(res, fillDTO(UserRdo, user));
   }
 
-  public async login({body}: LoginUserRequest, _res: Response): Promise<void> {
+  public async login({body}: LoginUserRequest, res: Response): Promise<void> {
     const user = await this.userService.verifyUser(body.email, body.password, this.config.get('salt'));
 
     if (!user) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Неверный email или пароль', 'UserController');
     }
 
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Выдача токена ещё не реализована', 'UserController');
+    const token = await new SignJWT({})
+      .setProtectedHeader({alg: 'HS256', typ: 'JWT'})
+      .setSubject(user._id.toString())
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(Buffer.from(this.config.get('jwtSecret')));
+
+    this.ok(res, {token});
   }
 
   public async logout(_req: Request, _res: Response): Promise<void> {
     throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Выход ещё не реализован', 'UserController');
   }
 
-  public async status(_req: Request, _res: Response): Promise<void> {
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Проверка статуса ещё не реализована', 'UserController');
+  public async status(req: Request, res: Response): Promise<void> {
+    const user = await this.userService.findById(requireUserId(req));
+    if (!user) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'Пользователь токена не найден', 'UserController');
+    }
+
+    res.set('Cache-Control', 'no-store');
+    this.ok(res, fillDTO(UserRdo, user));
   }
 }

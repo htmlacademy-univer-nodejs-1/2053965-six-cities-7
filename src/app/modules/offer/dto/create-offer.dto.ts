@@ -1,4 +1,4 @@
-import {IsDateString, IsMongoId, IsNumber, Matches, Max, Min} from 'class-validator';
+import {IsDateString, IsNumber, Matches, Max, Min} from 'class-validator';
 import {OfferFieldsDto} from './offer-fields.dto.js';
 
 export class CreateOfferDto extends OfferFieldsDto {
@@ -10,9 +10,6 @@ export class CreateOfferDto extends OfferFieldsDto {
   @Min(1)
   @Max(5)
   public rating!: number;
-
-  @IsMongoId()
-  public authorId!: string;
 }
 
-export type CreateOfferData = Omit<CreateOfferDto, 'postDate' | 'rating'> & {postDate: Date; rating?: number};
+export type CreateOfferData = Omit<CreateOfferDto, 'postDate' | 'rating'> & {authorId: string; postDate: Date; rating?: number};

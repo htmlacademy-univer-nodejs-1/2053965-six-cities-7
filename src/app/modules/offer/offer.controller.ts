@@ -1,12 +1,14 @@
 import type {Request, Response} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
 import {StatusCodes} from 'http-status-codes';
+import type {DocumentType} from '@typegoose/typegoose';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
-import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, requireUserId, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
+import type {OfferEntity} from './offer.entity.js';
 import {CreateOfferDto} from './dto/create-offer.dto.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferRdo} from './rdo/offer.rdo.js';
@@ -26,7 +28,7 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
-    @inject(Component.UserService) userService: UserServiceInterface,
+    @inject(Component.UserService) private readonly userService: UserServiceInterface,
   ) {
     super(logger);
 
@@ -34,34 +36,35 @@ export class OfferController extends BaseController {
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
 
-    const authorExists = new DocumentExistsMiddleware(userService, 'authorId', 'body');
+    const requireAuth = new RequireAuthMiddleware();
+    const authorExists = new DocumentExistsMiddleware(userService, 'userId', requireUserId);
 
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
     this.addRoute({
       path: '/offers',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto), authorExists],
+      middlewares: [requireAuth, new ValidateDtoMiddleware(CreateOfferDto), authorExists],
     });
     this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId, offerExists]});
     this.addRoute({
       path: '/offers/:offerId',
       method: HttpMethod.Put,
       handler: this.update,
-      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true), offerExists],
+      middlewares: [requireAuth, validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
     });
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId, offerExists]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [requireAuth, validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
-  public async index({query}: IndexRequest, res: Response): Promise<void> {
+  public async index({query, userId}: IndexRequest, res: Response): Promise<void> {
     const limit = this.parseLimit(query.limit);
     const offers = await this.offerService.find(limit);
-    this.ok(res, fillDTO(OfferShortRdo, offers));
+    this.ok(res, await this.toOfferList(offers, userId));
   }
 
-  public async create({body}: CreateRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.create({...body, postDate: new Date(body.postDate)});
+  public async create(req: CreateRequest, res: Response): Promise<void> {
+    const offer = await this.offerService.create({...req.body, authorId: requireUserId(req), postDate: new Date(req.body.postDate)});
     this.created(res, fillDTO(OfferRdo, offer));
   }
 
@@ -75,27 +78,27 @@ export class OfferController extends BaseController {
     this.ok(res, fillDTO(OfferRdo, offer));
   }
 
-  public async update({params, body}: UpdateRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.updateById(params.offerId, body);
+  public async update(req: UpdateRequest, res: Response): Promise<void> {
+    const offer = await this.offerService.updateById(req.params.offerId, requireUserId(req), req.body);
 
     if (!offer) {
-      throw this.notFound(params.offerId);
+      throw await this.writeError(req.params.offerId);
     }
 
     this.ok(res, fillDTO(OfferRdo, offer));
   }
 
-  public async delete({params}: ShowRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.deleteById(params.offerId);
+  public async delete(req: ShowRequest, res: Response): Promise<void> {
+    const offer = await this.offerService.deleteById(req.params.offerId, requireUserId(req));
 
     if (!offer) {
-      throw this.notFound(params.offerId);
+      throw await this.writeError(req.params.offerId);
     }
 
     this.noContent(res);
   }
 
-  public async indexByCity({params, query}: CityRequest, res: Response): Promise<void> {
+  public async indexByCity({params, query, userId}: CityRequest, res: Response): Promise<void> {
     if (!isCity(params.city)) {
       throw new HttpError(StatusCodes.BAD_REQUEST, `Неизвестный город «${params.city}»`, 'OfferController');
     }
@@ -109,7 +112,15 @@ export class OfferController extends BaseController {
       ? await this.offerService.findPremiumByCity(params.city)
       : await this.offerService.findByCity(params.city);
 
-    this.ok(res, fillDTO(OfferShortRdo, offers));
+    this.ok(res, await this.toOfferList(offers, userId));
+  }
+
+  private async toOfferList(offers: DocumentType<OfferEntity>[], userId?: string): Promise<OfferShortRdo[]> {
+    const favorites = userId && offers.length ? await this.userService.findFavoriteIds(userId) : new Set<string>();
+    return offers.map((offer) => ({
+      ...fillDTO(OfferShortRdo, offer),
+      isFavorite: favorites.has(offer.id),
+    }));
   }
 
   private parseLimit(limit: unknown): number | undefined {
@@ -124,6 +135,13 @@ export class OfferController extends BaseController {
     }
 
     return parsedLimit;
+  }
+
+  private async writeError(offerId: string): Promise<HttpError> {
+    if (await this.offerService.exists(offerId)) {
+      return new HttpError(StatusCodes.FORBIDDEN, 'Только автор может изменить или удалить предложение', 'OfferController');
+    }
+    return this.notFound(offerId);
   }
 
   private notFound(offerId: string): HttpError {

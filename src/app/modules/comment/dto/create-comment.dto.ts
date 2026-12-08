@@ -1,5 +1,5 @@
 import {Transform} from 'class-transformer';
-import {IsMongoId, IsNumber, IsString, Length, Max, Min} from 'class-validator';
+import {IsNumber, IsString, Length, Max, Min} from 'class-validator';
 
 export class CreateCommentDto {
   @Transform(({value}) => typeof value === 'string' ? value.trim() : value, {toClassOnly: true})
@@ -11,9 +11,6 @@ export class CreateCommentDto {
   @Min(1)
   @Max(5)
   public rating!: number;
-
-  @IsMongoId()
-  public authorId!: string;
 }
 
-export type CreateCommentData = CreateCommentDto & {offerId: string};
+export type CreateCommentData = CreateCommentDto & {authorId: string; offerId: string};

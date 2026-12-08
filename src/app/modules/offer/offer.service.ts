@@ -64,16 +64,16 @@ export class OfferService implements OfferServiceInterface {
       .exec();
   }
 
-  public async updateById(id: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null> {
+  public async updateById(id: string, authorId: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null> {
     return this.offerModel
-      .findByIdAndUpdate(id, dto, {new: true})
+      .findOneAndUpdate({_id: id, author: authorId}, dto, {new: true})
       .populate('author')
       .exec();
   }
 
-  public async deleteById(id: string): Promise<DocumentType<OfferEntity> | null> {
+  public async deleteById(id: string, authorId: string): Promise<DocumentType<OfferEntity> | null> {
     const offer = await this.offerModel
-      .findByIdAndDelete(id)
+      .findOneAndDelete({_id: id, author: authorId})
       .exec();
 
     if (offer) {

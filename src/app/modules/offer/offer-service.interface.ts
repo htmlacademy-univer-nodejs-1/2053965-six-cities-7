@@ -10,8 +10,8 @@ export interface OfferServiceInterface {
   findById(id: string): Promise<DocumentType<OfferEntity> | null>;
   findByCity(city: City, limit?: number): Promise<DocumentType<OfferEntity>[]>;
   findPremiumByCity(city: City): Promise<DocumentType<OfferEntity>[]>;
-  updateById(id: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null>;
-  deleteById(id: string): Promise<DocumentType<OfferEntity> | null>;
+  updateById(id: string, authorId: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null>;
+  deleteById(id: string, authorId: string): Promise<DocumentType<OfferEntity> | null>;
   exists(id: string): Promise<boolean>;
   incCommentCount(offerId: string): Promise<DocumentType<OfferEntity> | null>;
   updateRating(offerId: string, rating: number): Promise<DocumentType<OfferEntity> | null>;
