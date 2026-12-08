@@ -11,14 +11,8 @@ export function requireUserId(req: Request): string {
 }
 
 export class RequireAuthMiddleware implements Middleware {
-  constructor(private readonly requestedUserId?: (req: Request) => unknown) {}
-
   public execute(req: Request, _res: Response, next: NextFunction): void {
-    const userId = requireUserId(req);
-    const requestedId = this.requestedUserId?.(req);
-    if (typeof requestedId === 'string' && requestedId.toLowerCase() !== userId.toLowerCase()) {
-      throw new HttpError(StatusCodes.FORBIDDEN, 'Нельзя действовать от имени другого пользователя', 'RequireAuthMiddleware');
-    }
+    requireUserId(req);
     next();
   }
 }

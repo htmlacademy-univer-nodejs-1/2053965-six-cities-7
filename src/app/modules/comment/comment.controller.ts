@@ -3,7 +3,7 @@ import type {ParamsDictionary} from 'express-serve-static-core';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
-import {BaseController, DocumentExistsMiddleware, HttpMethod, RequireAuthMiddleware, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpMethod, RequireAuthMiddleware, requireUserId, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {OfferServiceInterface} from '../offer/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import type {CommentServiceInterface} from './comment-service.interface.js';
@@ -26,14 +26,14 @@ export class CommentController extends BaseController {
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
 
-    const authorExists = new DocumentExistsMiddleware(userService, 'authorId', 'body');
+    const authorExists = new DocumentExistsMiddleware(userService, 'userId', requireUserId);
 
     this.addRoute({path, method: HttpMethod.Get, handler: this.index, middlewares: [validateOfferId, offerExists]});
     this.addRoute({
       path,
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new RequireAuthMiddleware((req) => req.body?.authorId), validateOfferId, new ValidateDtoMiddleware(CreateCommentDto), offerExists, authorExists],
+      middlewares: [new RequireAuthMiddleware(), validateOfferId, new ValidateDtoMiddleware(CreateCommentDto), offerExists, authorExists],
     });
   }
 
@@ -42,8 +42,8 @@ export class CommentController extends BaseController {
     this.ok(res, fillDTO(CommentRdo, comments));
   }
 
-  public async create({params, body}: CreateCommentRequest, res: Response): Promise<void> {
-    const comment = await this.commentService.create({...body, offerId: params.offerId});
+  public async create(req: CreateCommentRequest, res: Response): Promise<void> {
+    const comment = await this.commentService.create({...req.body, authorId: requireUserId(req), offerId: req.params.offerId});
     this.created(res, fillDTO(CommentRdo, comment));
   }
 }

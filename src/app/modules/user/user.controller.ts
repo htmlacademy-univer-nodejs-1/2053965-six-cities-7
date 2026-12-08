@@ -8,7 +8,7 @@ import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
 import {
   BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, UploadFileMiddleware,
-  ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO,
+  ValidateDtoMiddleware, requireUserId, fillDTO,
 } from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
@@ -43,27 +43,26 @@ export class UserController extends BaseController {
     const requireAuth = new RequireAuthMiddleware();
     this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout, middlewares: [requireAuth]});
     this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status, middlewares: [requireAuth]});
-    const avatarPath = '/:userId/avatar';
+    const avatarPath = '/avatar';
     this.addRoute({
       path: avatarPath,
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new RequireAuthMiddleware((req) => req.params.userId),
-        new ValidateObjectIdMiddleware('userId'),
+        requireAuth,
+        new DocumentExistsMiddleware(this.userService, 'userId', requireUserId),
         new UploadFileMiddleware('avatar', this.config.get('uploadDirectory')),
-        new DocumentExistsMiddleware(this.userService, 'userId'),
       ],
     });
     this.router.use(avatarPath, this.removeRejectedAvatar.bind(this));
   }
 
-  private async uploadAvatar({params, file}: Request, res: Response): Promise<void> {
-    if (!file) {
+  private async uploadAvatar(req: Request, res: Response): Promise<void> {
+    if (!req.file) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Требуется файл аватара');
     }
 
-    if (!await this.userService.updateAvatar(params.userId, `/uploads/${file.filename}`)) {
+    if (!await this.userService.updateAvatar(requireUserId(req), `/uploads/${req.file.filename}`)) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Пользователь не найден');
     }
 

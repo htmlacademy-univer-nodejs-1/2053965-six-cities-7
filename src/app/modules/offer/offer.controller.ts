@@ -35,15 +35,14 @@ export class OfferController extends BaseController {
     const offerExists = new DocumentExistsMiddleware(offerService, 'offerId');
 
     const requireAuth = new RequireAuthMiddleware();
-    const requireAuthor = new RequireAuthMiddleware((req) => req.body?.authorId);
-    const authorExists = new DocumentExistsMiddleware(userService, 'authorId', 'body');
+    const authorExists = new DocumentExistsMiddleware(userService, 'userId', requireUserId);
 
     this.addRoute({path: '/offers', method: HttpMethod.Get, handler: this.index});
     this.addRoute({
       path: '/offers',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [requireAuthor, new ValidateDtoMiddleware(CreateOfferDto), authorExists],
+      middlewares: [requireAuth, new ValidateDtoMiddleware(CreateOfferDto), authorExists],
     });
     this.addRoute({path: '/offers/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId, offerExists]});
     this.addRoute({
@@ -62,8 +61,8 @@ export class OfferController extends BaseController {
     this.ok(res, fillDTO(OfferShortRdo, offers));
   }
 
-  public async create({body}: CreateRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.create({...body, postDate: new Date(body.postDate)});
+  public async create(req: CreateRequest, res: Response): Promise<void> {
+    const offer = await this.offerService.create({...req.body, authorId: requireUserId(req), postDate: new Date(req.body.postDate)});
     this.created(res, fillDTO(OfferRdo, offer));
   }
 
