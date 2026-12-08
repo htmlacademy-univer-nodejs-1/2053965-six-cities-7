@@ -156,6 +156,9 @@ paths:
 
   /offers:
     get:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [offers]
       summary: Список предложений по аренде.
       description: Возвращает предложения по дате публикации, начиная с новых.
@@ -263,6 +266,9 @@ paths:
 
   /cities/{city}/offers:
     get:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [offers]
       summary: Предложения города.
       description: >-
@@ -679,7 +685,7 @@ components:
           $ref: '#/components/schemas/city'
         isFavorite:
           type: boolean
-          description: Возвращается true для списка избранного и false для остальных списков.
+          description: Предложение входит в избранное текущего пользователя. Для гостя всегда false.
           example: true
         isPremium:
           type: boolean

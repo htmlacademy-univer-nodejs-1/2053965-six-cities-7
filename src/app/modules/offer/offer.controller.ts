@@ -1,12 +1,14 @@
 import type {Request, Response} from 'express';
 import type {ParamsDictionary} from 'express-serve-static-core';
 import {StatusCodes} from 'http-status-codes';
+import type {DocumentType} from '@typegoose/typegoose';
 import {inject, injectable} from 'inversify';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component, isCity} from '../../../shared/types/index.js';
 import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, requireUserId, ValidateDtoMiddleware, ValidateObjectIdMiddleware, fillDTO} from '../../rest/index.js';
 import type {UserServiceInterface} from '../user/index.js';
 import type {OfferServiceInterface} from './offer-service.interface.js';
+import type {OfferEntity} from './offer.entity.js';
 import {CreateOfferDto} from './dto/create-offer.dto.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferRdo} from './rdo/offer.rdo.js';
@@ -26,7 +28,7 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferServiceInterface,
-    @inject(Component.UserService) userService: UserServiceInterface,
+    @inject(Component.UserService) private readonly userService: UserServiceInterface,
   ) {
     super(logger);
 
@@ -55,10 +57,10 @@ export class OfferController extends BaseController {
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
-  public async index({query}: IndexRequest, res: Response): Promise<void> {
+  public async index({query, userId}: IndexRequest, res: Response): Promise<void> {
     const limit = this.parseLimit(query.limit);
     const offers = await this.offerService.find(limit);
-    this.ok(res, fillDTO(OfferShortRdo, offers));
+    this.ok(res, await this.toOfferList(offers, userId));
   }
 
   public async create(req: CreateRequest, res: Response): Promise<void> {
@@ -96,7 +98,7 @@ export class OfferController extends BaseController {
     this.noContent(res);
   }
 
-  public async indexByCity({params, query}: CityRequest, res: Response): Promise<void> {
+  public async indexByCity({params, query, userId}: CityRequest, res: Response): Promise<void> {
     if (!isCity(params.city)) {
       throw new HttpError(StatusCodes.BAD_REQUEST, `Неизвестный город «${params.city}»`, 'OfferController');
     }
@@ -110,7 +112,15 @@ export class OfferController extends BaseController {
       ? await this.offerService.findPremiumByCity(params.city)
       : await this.offerService.findByCity(params.city);
 
-    this.ok(res, fillDTO(OfferShortRdo, offers));
+    this.ok(res, await this.toOfferList(offers, userId));
+  }
+
+  private async toOfferList(offers: DocumentType<OfferEntity>[], userId?: string): Promise<OfferShortRdo[]> {
+    const favorites = userId && offers.length ? await this.userService.findFavoriteIds(userId) : new Set<string>();
+    return offers.map((offer) => ({
+      ...fillDTO(OfferShortRdo, offer),
+      isFavorite: favorites.has(offer.id),
+    }));
   }
 
   private parseLimit(limit: unknown): number | undefined {
