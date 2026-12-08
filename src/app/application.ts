@@ -1,4 +1,5 @@
 import express, {Express} from 'express';
+import asyncHandler from 'express-async-handler';
 import {inject, injectable} from 'inversify';
 import {fileURLToPath} from 'node:url';
 import {mkdir} from 'node:fs/promises';
@@ -6,7 +7,7 @@ import type {Config, RestSchema} from './config/index.js';
 import {getMongoURI, type DatabaseClient} from './database/index.js';
 import type {Logger} from '../shared/libs/index.js';
 import {Component} from '../shared/types/index.js';
-import type {Controller, ExceptionFilter} from './rest/index.js';
+import {VerifyJwtMiddleware, type Controller, type ExceptionFilter} from './rest/index.js';
 import {DEFAULT_USER_AVATAR} from './modules/user/index.js';
 
 @injectable()
@@ -62,6 +63,8 @@ export class Application {
   private async initMiddleware(): Promise<void> {
     const uploadDirectory = this.config.get('uploadDirectory');
     await mkdir(uploadDirectory, {recursive: true});
+    const verifyJwt = new VerifyJwtMiddleware(Buffer.from(this.config.get('jwtSecret')));
+    this.server.use(asyncHandler(verifyJwt.execute.bind(verifyJwt)));
     this.server.use('/uploads', express.static(uploadDirectory));
     this.server.use(express.json());
   }
