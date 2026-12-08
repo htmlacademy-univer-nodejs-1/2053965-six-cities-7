@@ -54,7 +54,7 @@ paths:
   /users/login:
     post:
       tags: [users]
-      summary: Проверка email и пароля.
+      summary: Войти по email и паролю и получить JWT.
       requestBody:
         required: true
         content:
@@ -70,12 +70,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/error'
-        '501':
-          description: Учётные данные верны. Выдача токена ещё не реализована.
+        '200':
+          description: JWT действует один час и содержит идентификатор пользователя в sub.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/error'
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+                    format: jwt
 
   /users/logout:
     post:

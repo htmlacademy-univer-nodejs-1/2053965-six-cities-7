@@ -2,6 +2,7 @@ import type {NextFunction, Request, Response} from 'express';
 import {unlink} from 'node:fs/promises';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
+import {SignJWT} from 'jose';
 import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
@@ -94,14 +95,21 @@ export class UserController extends BaseController {
     this.created(res, fillDTO(UserRdo, user));
   }
 
-  public async login({body}: LoginUserRequest, _res: Response): Promise<void> {
+  public async login({body}: LoginUserRequest, res: Response): Promise<void> {
     const user = await this.userService.verifyUser(body.email, body.password, this.config.get('salt'));
 
     if (!user) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Неверный email или пароль', 'UserController');
     }
 
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Выдача токена ещё не реализована', 'UserController');
+    const token = await new SignJWT({})
+      .setProtectedHeader({alg: 'HS256', typ: 'JWT'})
+      .setSubject(user._id.toString())
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(Buffer.from(this.config.get('jwtSecret')));
+
+    this.ok(res, {token});
   }
 
   public async logout(_req: Request, _res: Response): Promise<void> {

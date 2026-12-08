@@ -11,6 +11,7 @@ export type RestSchema = {
   port: number;
   dbHost: string;
   salt: string;
+  jwtSecret: string;
   dbPort: number;
   dbName: string;
   dbUser: string;
@@ -45,6 +46,17 @@ export const configSchema = convict<RestSchema>({
     format: String,
     default: '',
     env: 'SALT',
+  },
+  jwtSecret: {
+    doc: 'Ключ подписи JWT',
+    sensitive: true,
+    format: (value: unknown) => {
+      if (typeof value !== 'string' || Buffer.byteLength(value.trim()) < 32) {
+        throw new Error('Укажите JWT_SECRET длиной не менее 32 байт');
+      }
+    },
+    default: '',
+    env: 'JWT_SECRET',
   },
   dbPort: {
     doc: 'Порт базы данных',
