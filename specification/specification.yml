@@ -29,7 +29,7 @@ paths:
     post:
       tags: [users]
       summary: Регистрация пользователя.
-      description: Создаёт пользователя. Если аватар не указан, в ответе возвращается путь к аватару по умолчанию.
+      description: Регистрация доступна только анонимным клиентам. Если аватар не указан, в ответе возвращается путь к аватару по умолчанию.
       requestBody:
         required: true
         content:
@@ -45,6 +45,18 @@ paths:
                 $ref: '#/components/schemas/user'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Переданный токен недействителен.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+        '403':
+          description: Регистрация с валидным JWT запрещена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
         '409':
           description: Пользователь с таким email уже существует.
           content:
@@ -82,20 +94,6 @@ paths:
                   token:
                     type: string
                     format: jwt
-
-  /users/logout:
-    post:
-      security:
-        - bearerAuth: []
-      tags: [users]
-      summary: Выход из системы.
-      responses:
-        '501':
-          description: Выход из системы ещё не реализован.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/error'
 
   /users/status:
     get:

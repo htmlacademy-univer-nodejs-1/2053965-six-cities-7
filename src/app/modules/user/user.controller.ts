@@ -7,8 +7,8 @@ import type {Logger} from '../../../shared/libs/index.js';
 import {Component} from '../../../shared/types/index.js';
 import type {Config, RestSchema} from '../../config/index.js';
 import {
-  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAuthMiddleware, UploadFileMiddleware,
-  ValidateDtoMiddleware, requireUserId, fillDTO,
+  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequireAnonymousMiddleware,
+  RequireAuthMiddleware, UploadFileMiddleware, ValidateDtoMiddleware, requireUserId, fillDTO,
 } from '../../rest/index.js';
 import type {UserServiceInterface} from './user-service.interface.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
@@ -32,7 +32,7 @@ export class UserController extends BaseController {
       path: '/register',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+      middlewares: [new RequireAnonymousMiddleware(), new ValidateDtoMiddleware(CreateUserDto)],
     });
     this.addRoute({
       path: '/login',
@@ -41,7 +41,6 @@ export class UserController extends BaseController {
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
     const requireAuth = new RequireAuthMiddleware();
-    this.addRoute({path: '/logout', method: HttpMethod.Post, handler: this.logout, middlewares: [requireAuth]});
     this.addRoute({path: '/status', method: HttpMethod.Get, handler: this.status, middlewares: [requireAuth]});
     const avatarPath = '/avatar';
     this.addRoute({
@@ -111,10 +110,6 @@ export class UserController extends BaseController {
       .sign(Buffer.from(this.config.get('jwtSecret')));
 
     this.ok(res, {token});
-  }
-
-  public async logout(_req: Request, _res: Response): Promise<void> {
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Выход ещё не реализован', 'UserController');
   }
 
   public async status(req: Request, res: Response): Promise<void> {
