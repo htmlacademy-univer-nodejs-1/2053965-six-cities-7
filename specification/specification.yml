@@ -3,8 +3,10 @@ info:
   title: API сервер для проекта «Шесть городов»
   description: |-
     Закрытые операции требуют Bearer JWT. Без токена сервер возвращает 401.
-    Сервер определяет текущего пользователя по проверенному JWT.
+    Если передан заголовок Authorization, сервер проверяет токен даже на публичных маршрутах.
     Попытка изменить или удалить чужое предложение возвращает 403.
+    CORS включён для всех маршрутов. Предварительные запросы OPTIONS обрабатываются до проверки JWT.
+    Обработчик ошибок возвращает JSON с полем error. При непредвиденной ошибке приложения возвращается 500.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -46,11 +48,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Переданный токен недействителен.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/error'
+          $ref: '#/components/responses/InvalidToken'
         '403':
           description: Регистрация с валидным JWT запрещена.
           content:
@@ -66,6 +64,9 @@ paths:
 
   /users/login:
     post:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [users]
       summary: Войти по email и паролю и получить JWT.
       requestBody:
@@ -78,7 +79,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Неверный email или пароль.
+          description: Неверный email или пароль либо передан недействительный токен.
           content:
             application/json:
               schema:
@@ -104,6 +105,9 @@ paths:
       responses:
         '200':
           description: Профиль владельца JWT.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
@@ -140,13 +144,22 @@ paths:
           description: Аватар сохранён.
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
-          description: Пользователь не найден.
+          $ref: '#/components/responses/UserNotFound'
         '415':
           description: Допускаются только JPEG и PNG.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
 
   /static/avatars/default.jpg:
     get:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [users]
       summary: Аватар пользователя по умолчанию.
       responses:
@@ -157,6 +170,38 @@ paths:
               schema:
                 type: string
                 format: binary
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+
+  /uploads/{filename}:
+    get:
+      security:
+        - {}
+        - bearerAuth: []
+      tags: [users]
+      summary: Получить загруженный аватар.
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Файл загруженного аватара.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '404':
+          description: Файл не найден.
 
   /offers:
     get:
@@ -165,7 +210,7 @@ paths:
         - bearerAuth: []
       tags: [offers]
       summary: Список предложений по аренде.
-      description: Возвращает предложения по дате публикации, начиная с новых.
+      description: Возвращает предложения по дате публикации, начиная с новых. Флаг isFavorite зависит от текущего пользователя.
       parameters:
         - name: limit
           in: query
@@ -186,13 +231,15 @@ paths:
                   $ref: '#/components/schemas/offerShort'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidToken'
 
     post:
       security:
         - bearerAuth: []
       tags: [offers]
       summary: Создание нового предложения по аренде.
-      description: Создаёт предложение от имени текущего пользователя с указанными датой публикации и рейтингом.
+      description: Создаёт предложение от имени текущего пользователя с указанными датой публикации и рейтингом. В ответе isFavorite равен false.
       requestBody:
         required: true
         content:
@@ -208,6 +255,8 @@ paths:
                 $ref: '#/components/schemas/offer'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/AuthorNotFound'
 
@@ -227,6 +276,9 @@ paths:
       responses:
         '200':
           description: Предложение по аренде.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
           content:
             application/json:
               schema:
@@ -234,7 +286,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Переданный токен недействителен.
+          $ref: '#/components/responses/InvalidToken'
         '404':
           $ref: '#/components/responses/OfferNotFound'
 
@@ -244,8 +296,9 @@ paths:
       tags: [offers]
       summary: Редактирование предложения по аренде.
       description: >-
-        Обновляет переданные поля предложения. Дата публикации и рейтинг проверяются по тем же правилам, что при создании.
+        Автор может обновить переданные поля своего предложения. Дата публикации и рейтинг проверяются по тем же правилам, что при создании.
         Если переданы координаты, требуются широта и долгота.
+        В ответе isFavorite равен false.
       requestBody:
         required: true
         content:
@@ -261,6 +314,10 @@ paths:
                 $ref: '#/components/schemas/offer'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/OfferOwnerRequired'
         '404':
           $ref: '#/components/responses/OfferNotFound'
 
@@ -269,12 +326,16 @@ paths:
         - bearerAuth: []
       tags: [offers]
       summary: Удаление предложения по аренде.
-      description: Удаляет предложение и его комментарии.
+      description: Удаляет предложение автора, его комментарии и ссылки на него из списков избранного.
       responses:
         '204':
           description: Предложение удалено.
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/OfferOwnerRequired'
         '404':
           $ref: '#/components/responses/OfferNotFound'
 
@@ -287,6 +348,7 @@ paths:
       summary: Предложения города.
       description: >-
         Возвращает предложения указанного города, сначала новые.
+        По умолчанию возвращает до 60 предложений города.
         Если передан isPremium=true, возвращает до 3 премиальных предложений.
       parameters:
         - name: city
@@ -311,11 +373,16 @@ paths:
                   $ref: '#/components/schemas/offerShort'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidToken'
 
   /offers/{offerId}/comments:
     parameters:
       - $ref: '#/components/parameters/OfferId'
     get:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [comments]
       summary: Комментарии к предложению по аренде.
       description: Возвращает до 50 последних комментариев, начиная с новых.
@@ -330,6 +397,8 @@ paths:
                   $ref: '#/components/schemas/comment'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidToken'
         '404':
           $ref: '#/components/responses/OfferNotFound'
 
@@ -338,7 +407,7 @@ paths:
         - bearerAuth: []
       tags: [comments]
       summary: Добавление комментария.
-      description: Добавляет комментарий к предложению от имени текущего пользователя.
+      description: Добавляет комментарий от имени текущего пользователя, увеличивает счётчик комментариев и пересчитывает рейтинг предложения.
       requestBody:
         required: true
         content:
@@ -354,6 +423,8 @@ paths:
                 $ref: '#/components/schemas/comment'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Предложение или автор не найдены.
           content:
@@ -367,7 +438,7 @@ paths:
         - bearerAuth: []
       tags: [favorites]
       summary: Список избранных предложений.
-      description: Возвращает все предложения из списка текущего пользователя.
+      description: Возвращает все предложения из списка текущего пользователя. У каждого предложения isFavorite равен true.
       responses:
         '200':
           description: Избранные предложения.
@@ -377,14 +448,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/offerShort'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
-          description: Пользователь не найден.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/error'
+          $ref: '#/components/responses/UserNotFound'
 
   /favorites/{offerId}:
     parameters:
@@ -394,12 +461,14 @@ paths:
         - bearerAuth: []
       tags: [favorites]
       summary: Добавление в избранное.
-      description: Добавляет предложение в список текущего пользователя.
+      description: Добавляет предложение в список текущего пользователя. Повторный запрос возвращает 204.
       responses:
         '204':
           description: Предложение добавлено в избранное.
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/FavoriteResourceNotFound'
 
@@ -408,12 +477,14 @@ paths:
         - bearerAuth: []
       tags: [favorites]
       summary: Удаление из избранного.
-      description: Убирает предложение из списка текущего пользователя.
+      description: Убирает предложение из списка текущего пользователя. Повторный запрос для существующего предложения возвращает 204.
       responses:
         '204':
           description: Предложение удалено из избранного.
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/FavoriteResourceNotFound'
 
@@ -423,6 +494,12 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  headers:
+    NoStore:
+      description: Ответ не сохраняется в кеше.
+      schema:
+        type: string
+        example: no-store
   parameters:
     OfferId:
       name: offerId
@@ -435,6 +512,30 @@ components:
   responses:
     BadRequest:
       description: Отсутствует обязательный параметр либо запрос содержит некорректные данные.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    InvalidToken:
+      description: Переданный токен недействителен.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    Unauthorized:
+      description: Токен отсутствует или недействителен.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    OfferOwnerRequired:
+      description: Изменить или удалить предложение может только его автор.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    UserNotFound:
+      description: Пользователь не найден.
       content:
         application/json:
           schema:
@@ -560,7 +661,7 @@ components:
       type: object
       required:
         [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates]
-      properties: &offerProperties
+      properties:
         title: &offerTitle
           type: string
           description: Название. Пробелы по краям удаляются перед проверкой длины.
@@ -622,7 +723,7 @@ components:
       additionalProperties: false
       required:
         [title, description, city, previewImage, photos, isPremium, type, rooms, guests, price, amenities, coordinates, postDate, rating]
-      properties:
+      properties: &offerInputProperties
         title: *offerTitle
         description: *offerDescription
         city: *offerCity
@@ -635,11 +736,12 @@ components:
         price: *offerPrice
         amenities: *offerAmenities
         coordinates: *offerCoordinates
-        postDate: &offerPostDate
+        postDate:
           type: string
           format: date-time
+          description: Дата и время публикации с секундами и часовым поясом.
           example: '2026-01-02T03:04:05.000Z'
-        rating: &offerRating
+        rating:
           type: number
           minimum: 1
           maximum: 5
@@ -650,10 +752,7 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      properties:
-        <<: *offerProperties
-        postDate: *offerPostDate
-        rating: *offerRating
+      properties: *offerInputProperties
 
     offer:
       allOf:
@@ -675,7 +774,7 @@ components:
               example: 4.5
             isFavorite:
               type: boolean
-              description: На текущем этапе в этом ответе возвращается false.
+              description: В детальной карточке показывает, добавил ли пользователь предложение в избранное. Для гостя, при создании и при редактировании возвращается false.
               example: false
             author:
               $ref: '#/components/schemas/user'
