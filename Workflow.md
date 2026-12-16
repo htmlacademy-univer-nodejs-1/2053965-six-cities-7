@@ -8,7 +8,7 @@
 4. Запустите MongoDB командой `docker compose up -d db`. Если используете уже запущенную MongoDB, укажите её параметры подключения в `.env`. Сервис аутентифицируется в базе `admin` и работает с базой `DB_NAME`.
 5. Выполните `npm start`. При настройках из примера API доступен по адресу `http://localhost:3000`. Откройте `http://localhost:3000/offers`, чтобы проверить доступность сервиса.
 
-Маршруты и ответы описаны в [OpenAPI](specification/specification.yml). Запросы для ручной проверки есть в [requests.http](requests.http). В закрытых маршрутах передавайте токен из `POST /users/login` в заголовке `Authorization: Bearer <token>`.
+Маршруты и ответы описаны в [OpenAPI](specification/specification.yml). В закрытых маршрутах передавайте токен из `POST /users/login` в заголовке `Authorization: Bearer <token>`.
 
 ## Переменные окружения
 
