@@ -68,14 +68,16 @@ export class OfferController extends BaseController {
     this.created(res, fillDTO(OfferRdo, offer));
   }
 
-  public async show({params}: ShowRequest, res: Response): Promise<void> {
+  public async show({params, userId}: ShowRequest, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
 
     if (!offer) {
       throw this.notFound(params.offerId);
     }
 
-    this.ok(res, fillDTO(OfferRdo, offer));
+    const isFavorite = userId ? (await this.userService.findFavoriteIds(userId)).has(offer.id) : false;
+    res.set('Cache-Control', 'no-store');
+    this.ok(res, {...fillDTO(OfferRdo, offer), isFavorite});
   }
 
   public async update(req: UpdateRequest, res: Response): Promise<void> {

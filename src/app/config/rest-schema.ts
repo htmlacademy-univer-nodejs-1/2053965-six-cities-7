@@ -18,33 +18,30 @@ export type RestSchema = {
   dbPassword: string;
 };
 
-export const configSchema = convict<RestSchema>({
+const schema = {
   uploadDirectory: {
     doc: 'Директория для пользовательских файлов',
-    format: (value: unknown) => {
-      if (typeof value !== 'string' || !value.trim()) {
-        throw new Error('Укажите директорию в UPLOAD_DIRECTORY');
-      }
-    },
-    default: '',
+    format: String,
+    default: null,
     env: 'UPLOAD_DIRECTORY',
   },
   port: {
     doc: 'Порт приложения',
     format: 'port',
-    default: 3000,
+    default: null,
     env: 'PORT',
   },
   dbHost: {
     doc: 'IP-адрес базы данных',
     format: 'ipaddress',
-    default: '127.0.0.1',
+    default: null,
     env: 'DB_HOST',
   },
   salt: {
     doc: 'Соль для хеширования',
+    sensitive: true,
     format: String,
-    default: '',
+    default: null,
     env: 'SALT',
   },
   jwtSecret: {
@@ -55,33 +52,43 @@ export const configSchema = convict<RestSchema>({
         throw new Error('Укажите JWT_SECRET длиной не менее 32 байт');
       }
     },
-    default: '',
+    default: null,
     env: 'JWT_SECRET',
   },
   dbPort: {
     doc: 'Порт базы данных',
     format: 'port',
-    default: 27017,
+    default: null,
     env: 'DB_PORT',
   },
   dbName: {
     doc: 'Имя базы данных',
     format: String,
-    default: 'six-cities',
+    default: null,
     env: 'DB_NAME',
   },
   dbUser: {
     doc: 'Имя пользователя базы данных',
     format: String,
-    default: 'admin',
+    default: null,
     env: 'DB_USER',
   },
   dbPassword: {
     doc: 'Пароль для подключения к базе данных',
+    sensitive: true,
     format: String,
-    default: '',
+    default: null,
     env: 'DB_PASSWORD',
   },
-});
+} satisfies convict.Schema<RestSchema>;
 
+const missingVariables = Object.values(schema)
+  .map(({env}) => env)
+  .filter((name) => !process.env[name]?.trim());
+
+if (missingVariables.length) {
+  throw new Error(`Укажите обязательные переменные окружения: ${missingVariables.join(', ')}`);
+}
+
+export const configSchema = convict<RestSchema>(schema);
 configSchema.validate({allowed: 'strict'});

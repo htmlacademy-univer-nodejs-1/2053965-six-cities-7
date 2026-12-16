@@ -1,4 +1,4 @@
-import {OfferFieldsDto} from './offer-fields.dto.js';
+import {CreateOfferDto} from './create-offer.dto.js';
 
-export type UpdateOfferDto = Partial<OfferFieldsDto>;
-export const UpdateOfferDto: new () => UpdateOfferDto = OfferFieldsDto;
+export type UpdateOfferDto = Partial<CreateOfferDto>;
+export const UpdateOfferDto: new () => UpdateOfferDto = CreateOfferDto;

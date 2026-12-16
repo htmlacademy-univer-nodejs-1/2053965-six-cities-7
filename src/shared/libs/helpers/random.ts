@@ -11,15 +11,18 @@ export function getRandomItem<T>(items: readonly T[]): T {
   return items[getRandomNumber(0, items.length - 1)];
 }
 
-export function getRandomItems<T>(items: readonly T[]): T[] {
+export function getRandomItems<T>(items: readonly T[], count = getRandomNumber(1, items.length)): T[] {
+  if (!items.length) {
+    throw new Error('В источнике тестовых данных найден пустой список');
+  }
+
   const shuffled = [...items];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  const count = getRandomNumber(1, shuffled.length);
-  return shuffled.slice(0, count);
+  return Array.from({length: count}, (_, index) => shuffled[index % shuffled.length]);
 }
 
 export function getRandomBoolean(): boolean {

@@ -14,7 +14,7 @@ export class OfferGenerator {
       postDate: getRandomDate(new Date(2020, 0, 1), new Date()),
       city: city.name,
       previewImage: getRandomItem(this.data.previewImages),
-      photos: getRandomItems(this.data.photos),
+      photos: getRandomItems(this.data.photos, 6),
       isPremium: getRandomBoolean(),
       isFavorite: getRandomBoolean(),
       rating: getRandomFloat(1, 5, 1),
