@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express, {Express} from 'express';
 import asyncHandler from 'express-async-handler';
 import {inject, injectable} from 'inversify';
@@ -64,6 +65,7 @@ export class Application {
     const uploadDirectory = this.config.get('uploadDirectory');
     await mkdir(uploadDirectory, {recursive: true});
     const verifyJwt = new VerifyJwtMiddleware(Buffer.from(this.config.get('jwtSecret')));
+    this.server.use(cors());
     this.server.use(asyncHandler(verifyJwt.execute.bind(verifyJwt)));
     this.server.use('/uploads', express.static(uploadDirectory));
     this.server.use(express.json());
