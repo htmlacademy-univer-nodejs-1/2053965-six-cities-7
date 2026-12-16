@@ -215,9 +215,15 @@ paths:
     parameters:
       - $ref: '#/components/parameters/OfferId'
     get:
+      security:
+        - {}
+        - bearerAuth: []
       tags: [offers]
       summary: Детальная информация о предложении по аренде.
-      description: Возвращает предложение и количество комментариев к нему.
+      description: >-
+        Возвращает предложение и количество комментариев к нему.
+        Поле isFavorite показывает, добавил ли текущий пользователь предложение в избранное.
+        Для гостя isFavorite всегда false.
       responses:
         '200':
           description: Предложение по аренде.
@@ -227,6 +233,8 @@ paths:
                 $ref: '#/components/schemas/offer'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Переданный токен недействителен.
         '404':
           $ref: '#/components/responses/OfferNotFound'
 
