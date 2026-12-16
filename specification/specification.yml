@@ -243,7 +243,9 @@ paths:
         - bearerAuth: []
       tags: [offers]
       summary: Редактирование предложения по аренде.
-      description: Обновляет переданные поля предложения. Если переданы координаты, требуются широта и долгота.
+      description: >-
+        Обновляет переданные поля предложения. Дата публикации и рейтинг проверяются по тем же правилам, что при создании.
+        Если переданы координаты, требуются широта и долгота.
       requestBody:
         required: true
         content:
@@ -633,11 +635,11 @@ components:
         price: *offerPrice
         amenities: *offerAmenities
         coordinates: *offerCoordinates
-        postDate:
+        postDate: &offerPostDate
           type: string
           format: date-time
           example: '2026-01-02T03:04:05.000Z'
-        rating:
+        rating: &offerRating
           type: number
           minimum: 1
           maximum: 5
@@ -648,7 +650,10 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      properties: *offerProperties
+      properties:
+        <<: *offerProperties
+        postDate: *offerPostDate
+        rating: *offerRating
 
     offer:
       allOf:
