@@ -80,7 +80,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
       author: {
         name: authorName,
         email: authorEmail,
-        avatar: authorAvatar,
+        avatar: authorAvatar || undefined,
         password: authorPassword,
         type: this.parseUserType(authorType),
       },

@@ -68,4 +68,6 @@ npm run cli -- --generate 10 ./generated/offers.tsv http://localhost:3123
 npm run cli -- --import ./generated/offers.tsv
 ```
 
+Для импорта задайте `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` и `SALT` в окружении или в `.env`.
+
 Генерация и импорт выполняются потоково: данные обрабатываются по одной записи и не загружаются целиком в память.
