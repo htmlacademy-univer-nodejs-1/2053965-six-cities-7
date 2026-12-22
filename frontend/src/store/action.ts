@@ -2,7 +2,7 @@ import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
-import type { ApiComment, ApiOffer, ApiUser, UserAuth, User, Offer, CityName, CityOffer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import type { ApiComment, ApiOffer, ApiUser, UserAuth, User, Offer, CityName, CityOffer, Comment, CommentAuth, FavoriteChange, UserRegister, NewOffer } from '../types/types';
 import { ApiRoute, AppRoute, CityLocation, HttpCode } from '../const';
 import { Token } from '../utils';
 
@@ -38,7 +38,7 @@ export const Action = {
   FETCH_PREMIUM_OFFERS: 'offers/fetch-premium',
   FETCH_COMMENTS: 'offer/fetch-comments',
   POST_COMMENT: 'offer/post-comment',
-  POST_FAVORITE: 'offer/post-favorite',
+  CHANGE_FAVORITE: 'favorites/change',
   LOGIN_USER: 'user/login',
   LOGOUT_USER: 'user/logout',
   FETCH_USER_STATUS: 'user/fetch-status',
@@ -54,11 +54,11 @@ export const fetchOffers = createAsyncThunk<CityOffer[], CityName, { extra: Extr
     return data;
   });
 
-export const fetchFavoriteOffers = createAsyncThunk<Offer[], undefined, { extra: Extra }>(
+export const fetchFavoriteOffers = createAsyncThunk<CityOffer[], undefined, { extra: Extra }>(
   Action.FETCH_FAVORITE_OFFERS,
   async (_, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(ApiRoute.Favorite);
+    const { data } = await api.get<CityOffer[]>(ApiRoute.Favorites);
 
     return data;
   });
@@ -185,12 +185,9 @@ export const loginUser = createAsyncThunk<UserAuth['email'], UserAuth, { extra: 
     return email;
   });
 
-export const logoutUser = createAsyncThunk<void, undefined, { extra: Extra }>(
+export const logoutUser = createAsyncThunk<void, undefined>(
   Action.LOGOUT_USER,
-  async (_, { extra }) => {
-    const { api } = extra;
-    await api.delete(ApiRoute.Logout);
-
+  () => {
     Token.drop();
   });
 
@@ -212,19 +209,20 @@ export const postComment = createAsyncThunk<Comment, CommentAuth, { extra: Extra
     return toComment(data, api.defaults.baseURL);
   });
 
-export const postFavorite = createAsyncThunk<Offer, FavoriteAuth, { extra: Extra }>(
-  Action.POST_FAVORITE,
-  async ({ id, status }, { extra }) => {
+export const changeFavorite = createAsyncThunk<void, FavoriteChange, { extra: Extra }>(
+  Action.CHANGE_FAVORITE,
+  async ({ offer, isFavorite }, { extra, dispatch }) => {
     const { api, history } = extra;
+    const url = `${ApiRoute.Favorites}/${encodeURIComponent(offer.id)}`;
+    const token = Token.get();
 
     try {
-      const { data } = await api.post<Offer>(`${ApiRoute.Favorite}/${id}/${status}`);
-
-      return data;
+      await api.request({ method: isFavorite ? 'put' : 'delete', url });
     } catch (error) {
       const axiosError = error as AxiosError;
 
-      if (axiosError.response?.status === HttpCode.NoAuth) {
+      if (axiosError.response?.status === HttpCode.NoAuth && token === Token.get()) {
+        await dispatch(logoutUser());
         history.push(AppRoute.Login);
       }
 

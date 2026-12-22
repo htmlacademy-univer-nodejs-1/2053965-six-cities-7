@@ -1,12 +1,12 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { OfferCard } from '../../types/types';
+import type { CityOffer } from '../../types/types';
 import { AppRoute } from '../../const';
 import { capitalize, getStarsWidth } from '../../utils';
 import Bookmark from '../bookmark/bookmark';
 
-type CardProps = OfferCard & {
+type CardProps = CityOffer & {
   onMouseEnter?: (id: string) => void;
   onMouseLeave?: () => void;
   isMini?: boolean;
@@ -20,6 +20,7 @@ const Card = ({
   title,
   isPremium,
   isFavorite,
+  city,
   previewImage,
   type,
   isMini = false,
@@ -27,6 +28,7 @@ const Card = ({
   onMouseEnter = () => void 0,
   onMouseLeave = () => void 0,
 }: CardProps): JSX.Element => {
+  const offer = { id, price, rating, title, isPremium, isFavorite, city, previewImage, type };
   const handleMouseEnter = () => {
     onMouseEnter(id);
   };
@@ -59,7 +61,7 @@ const Card = ({
             <b className="place-card__price-value">&euro;{price}</b>
             <span className="place-card__price-text">&#47;&nbsp;night</span>
           </div>
-          <Bookmark id={id} isActive={isFavorite} />
+          <Bookmark offer={offer} />
         </div>
         <div className="place-card__rating rating">
           <div className="place-card__stars rating__stars">
@@ -81,4 +83,4 @@ const Card = ({
   );
 };
 
-export default memo(Card, (prevProps, nextProps) => prevProps.isFavorite === nextProps.isFavorite);
+export default memo(Card);

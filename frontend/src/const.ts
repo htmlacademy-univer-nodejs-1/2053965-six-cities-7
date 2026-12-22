@@ -48,9 +48,8 @@ export enum ApiRoute {
   Cities = '/cities',
   Login = '/users/login',
   UserStatus = '/users/status',
-  Logout = '/logout',
   Register = '/users/register',
-  Favorite = '/favorite',
+  Favorites = '/favorites',
 }
 
 export enum AuthorizationStatus {

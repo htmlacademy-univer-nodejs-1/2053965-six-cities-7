@@ -1,29 +1,40 @@
-import { Offer } from '../../types/types';
+import { useNavigate } from 'react-router-dom';
+import type { CityOffer } from '../../types/types';
 
 import { useAppDispatch, useAppSelector } from '../../hooks';
-import { postFavorite } from '../../store/action';
+import { changeFavorite } from '../../store/action';
+import { getFavoriteOffers, getFavoriteOffersStatus, getIsFavoriteUpdating } from '../../store/site-data/selectors';
 import { getIsAuthorized } from '../../store/user-process/selectors';
+import { AppRoute, SubmitStatus } from '../../const';
 
 type BookmarkProps = {
-    id: Offer['id'];
-    isActive: boolean;
+    offer: CityOffer;
     place?: 'place-card' | 'property'
 }
 
-const Bookmark = ({ id, isActive, place = 'place-card' }: BookmarkProps) => {
+const Bookmark = ({ offer, place = 'place-card' }: BookmarkProps) => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const isAuthorized = useAppSelector(getIsAuthorized);
+  const favoriteStatus = useAppSelector(getFavoriteOffersStatus);
+  const isUpdating = useAppSelector((state) => getIsFavoriteUpdating(state, offer.id));
+  const isActive = useAppSelector((state) => getFavoriteOffers(state).some(({ id }) => id === offer.id));
+  const isDisabled = isAuthorized && (favoriteStatus !== SubmitStatus.Fullfilled || isUpdating);
 
   const handleButtonClick = () => {
-    dispatch(postFavorite({
-      id,
-      status: isActive ? 0 : 1
-    }));
+    if (!isAuthorized) {
+      navigate(AppRoute.Login);
+      return;
+    }
+
+    dispatch(changeFavorite({ offer, isFavorite: !isActive }));
   };
 
   return (
     <button
       onClick={handleButtonClick}
+      disabled={isDisabled}
+      aria-pressed={isActive && isAuthorized}
       className={`${place}__bookmark-button button${(isActive && isAuthorized) ? ` ${place}__bookmark-button--active` : ''
       }`}
       type="button"

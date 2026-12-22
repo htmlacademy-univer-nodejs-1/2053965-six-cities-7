@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { SiteData } from '../../types/state';
 import { StoreSlice, SubmitStatus } from '../../const';
-import { fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, postFavorite, fetchFavoriteOffers } from '../action';
+import { changeFavorite, fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, fetchFavoriteOffers, logoutUser } from '../action';
 
 const initialState: SiteData = {
   offers: [],
@@ -13,7 +13,9 @@ const initialState: SiteData = {
   offerLoadId: null,
   isOfferLoading: false,
   favoriteOffers: [],
-  isFavoriteOffersLoading: false,
+  favoriteOffersStatus: SubmitStatus.Still,
+  favoriteLoadRequestId: null,
+  favoriteRequests: {},
   premiumOffers: [],
   comments: [],
   commentsLoadStatus: SubmitStatus.Still,
@@ -45,15 +47,28 @@ export const siteData = createSlice({
           state.offersStatus = SubmitStatus.Rejected;
         }
       })
-      .addCase(fetchFavoriteOffers.pending, (state) => {
-        state.isFavoriteOffersLoading = true;
+      .addCase(fetchFavoriteOffers.pending, (state, action) => {
+        state.favoriteOffersStatus = SubmitStatus.Pending;
+        state.favoriteLoadRequestId = action.meta.requestId;
       })
       .addCase(fetchFavoriteOffers.fulfilled, (state, action) => {
-        state.favoriteOffers = action.payload;
-        state.isFavoriteOffersLoading = false;
+        if (state.favoriteLoadRequestId === action.meta.requestId) {
+          state.favoriteOffers = action.payload;
+          state.favoriteOffersStatus = SubmitStatus.Fullfilled;
+          state.favoriteLoadRequestId = null;
+        }
       })
-      .addCase(fetchFavoriteOffers.rejected, (state) => {
-        state.isFavoriteOffersLoading = false;
+      .addCase(fetchFavoriteOffers.rejected, (state, action) => {
+        if (state.favoriteLoadRequestId === action.meta.requestId && !action.meta.aborted) {
+          state.favoriteOffersStatus = SubmitStatus.Rejected;
+          state.favoriteLoadRequestId = null;
+        }
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.favoriteOffers = [];
+        state.favoriteOffersStatus = SubmitStatus.Still;
+        state.favoriteLoadRequestId = null;
+        state.favoriteRequests = {};
       })
       .addCase(fetchOffer.pending, (state, action) => {
         state.offerLoadId = action.meta.arg;
@@ -113,21 +128,21 @@ export const siteData = createSlice({
           state.commentRequestId = null;
         }
       })
-      .addCase(postFavorite.fulfilled, (state, action) => {
-        const updatedOffer = action.payload;
-        const cityOffer = state.offers.find((offer) => offer.id === updatedOffer.id);
-        if (cityOffer) {
-          cityOffer.isFavorite = updatedOffer.isFavorite;
+      .addCase(changeFavorite.pending, (state, action) => {
+        state.favoriteRequests[action.meta.arg.offer.id] = action.meta.requestId;
+      })
+      .addCase(changeFavorite.fulfilled, (state, action) => {
+        const { offer, isFavorite } = action.meta.arg;
+        if (state.favoriteRequests[offer.id] === action.meta.requestId) {
+          delete state.favoriteRequests[offer.id];
+          const otherOffers = state.favoriteOffers.filter(({ id }) => id !== offer.id);
+          state.favoriteOffers = isFavorite ? [...otherOffers, { ...offer, isFavorite }] : otherOffers;
         }
-
-        if (state.offer && state.offer.id === updatedOffer.id) {
-          state.offer = updatedOffer;
-        }
-
-        if (updatedOffer.isFavorite) {
-          state.favoriteOffers = state.favoriteOffers.concat(updatedOffer);
-        } else {
-          state.favoriteOffers = state.favoriteOffers.filter((favoriteOffer) => favoriteOffer.id !== updatedOffer.id);
+      })
+      .addCase(changeFavorite.rejected, (state, action) => {
+        const { id } = action.meta.arg.offer;
+        if (state.favoriteRequests[id] === action.meta.requestId) {
+          delete state.favoriteRequests[id];
         }
       });
   }

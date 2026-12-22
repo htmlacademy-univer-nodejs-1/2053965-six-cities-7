@@ -12,8 +12,10 @@ export type SiteData = {
     offer: Offer | null;
     offerLoadId: string | null;
     isOfferLoading: boolean;
-    favoriteOffers: Offer[];
-    isFavoriteOffersLoading: boolean;
+    favoriteOffers: CityOffer[];
+    favoriteOffersStatus: SubmitStatus;
+    favoriteLoadRequestId: string | null;
+    favoriteRequests: Partial<Record<string, string>>;
     premiumOffers: CityOffer[];
     comments: Comment[];
     commentsLoadStatus: SubmitStatus;

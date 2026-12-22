@@ -24,7 +24,6 @@ export type User = {
 export type UserAuth = Pick<User, 'email'> & { password: string };
 export type CommentAuth = Pick<Comment, 'comment' | 'rating'> &
   Pick<Offer, 'id'>;
-export type FavoriteAuth = Pick<Offer, 'id'> & { status: 1 | 0 };
 export type UserRegister = UserAuth & Pick<User, 'name'> & {
   type: 'regular' | 'pro';
 };
@@ -60,6 +59,11 @@ export type OfferCard = Pick<Offer, 'id' | 'price' | 'rating' | 'title' | 'isPre
 
 export type CityOffer = OfferCard & {
   city: CityName;
+};
+
+export type FavoriteChange = {
+  offer: CityOffer;
+  isFavorite: boolean;
 };
 
 export type ApiUser = Pick<User, 'name' | 'email'> & {

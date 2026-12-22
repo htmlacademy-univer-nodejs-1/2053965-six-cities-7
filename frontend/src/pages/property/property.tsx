@@ -74,7 +74,6 @@ const Property = (): JSX.Element => {
     id,
     images,
     isPremium,
-    isFavorite,
     title,
     rating,
     type,
@@ -119,7 +118,7 @@ const Property = (): JSX.Element => {
               )}
               <div className="property__name-wrapper">
                 <h1 className="property__name">{title}</h1>
-                <Bookmark id={id} isActive={isFavorite} place="property" />
+                <Bookmark offer={{ ...offer, city: city.name }} place="property" />
               </div>
               {isAuthor && (
                 <div className="property__controls">

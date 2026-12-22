@@ -12,8 +12,9 @@ export const getOffersStatus = (state: State): SubmitStatus => {
 
 const getOffers = ({ [StoreSlice.SiteData]: SITE_DATA }: State): CityOffer[] => SITE_DATA.offers;
 
-export const getIsFavoriteOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isFavoriteOffersLoading;
-export const getFavoriteOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): Offer[] => SITE_DATA.favoriteOffers;
+export const getFavoriteOffersStatus = (state: State): SubmitStatus => state[StoreSlice.SiteData].favoriteOffersStatus;
+export const getFavoriteOffers = (state: State): CityOffer[] => state[StoreSlice.SiteData].favoriteOffers;
+export const getIsFavoriteUpdating = (state: State, id: string): boolean => Boolean(state[StoreSlice.SiteData].favoriteRequests[id]);
 
 export const getIsOfferLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isOfferLoading;
 export const getOfferLoadId = ({ [StoreSlice.SiteData]: SITE_DATA }: State): string | null => SITE_DATA.offerLoadId;
