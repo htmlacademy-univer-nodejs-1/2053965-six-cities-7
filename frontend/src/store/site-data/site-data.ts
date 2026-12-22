@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { SiteData } from '../../types/state';
 import { StoreSlice, SubmitStatus } from '../../const';
-import { changeFavorite, fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, fetchFavoriteOffers, logoutUser } from '../action';
+import { changeFavorite, deleteOffer, editOffer, fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, fetchFavoriteOffers, logoutUser } from '../action';
 
 const initialState: SiteData = {
   offers: [],
@@ -144,6 +144,15 @@ export const siteData = createSlice({
         if (state.favoriteRequests[id] === action.meta.requestId) {
           delete state.favoriteRequests[id];
         }
+      })
+      .addCase(editOffer.fulfilled, (state, action) => {
+        const favorite = state.favoriteOffers.find(({ id }) => id === action.payload.id);
+        if (favorite) {
+          Object.assign(favorite, action.payload);
+        }
+      })
+      .addCase(deleteOffer.fulfilled, (state, action) => {
+        state.favoriteOffers = state.favoriteOffers.filter(({ id }) => id !== action.meta.arg);
       });
   }
 });

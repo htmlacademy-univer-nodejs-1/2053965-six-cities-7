@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import ReviewList from '../../components/review-list/review-list';
 import Map from '../../components/map/map';
@@ -41,6 +41,7 @@ const Property = (): JSX.Element => {
   const comments = useAppSelector(selectComments);
   const commentsLoadStatus = useAppSelector(getCommentsLoadStatus);
   const commentStatus = useAppSelector(getCommentStatus);
+  const [isDeleting, setIsDeleting] = useState(false);
   const offerCity = offer?.id === routeId ? offer?.city.name : undefined;
 
   useEffect(() => {
@@ -86,10 +87,16 @@ const Property = (): JSX.Element => {
     city,
     location,
   } = offer;
-  const isAuthor = host.email === user;
+  const isAuthor = isAuthorized && host.email === user.trim().toLowerCase();
 
-  const handleDeleteClick = () => {
-    dispatch(deleteOffer(id));
+  const handleDeleteClick = async () => {
+    if (isDeleting) {
+      return;
+    }
+
+    setIsDeleting(true);
+    await dispatch(deleteOffer(id));
+    setIsDeleting(false);
   };
 
   const handleFormSubmit = (formData: Omit<CommentAuth, 'id'>) => {
@@ -132,6 +139,7 @@ const Property = (): JSX.Element => {
                     className="property__delete-button"
                     type="button"
                     onClick={handleDeleteClick}
+                    disabled={isDeleting}
                   >
                     Delete
                   </button>

@@ -1,36 +1,50 @@
 import { useParams } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import Spinner from '../../components/spinner/spinner';
 import OfferForm from '../../components/offer-form/offer-form';
 import { useAppDispatch, useAppSelector } from '../../hooks';
 import { editOffer, fetchOffer } from '../../store/action';
-import { getIsOfferLoading, getOffer } from '../../store/site-data/selectors';
+import { getIsOfferLoading, getOffer, getOfferLoadId } from '../../store/site-data/selectors';
+import { getUser } from '../../store/user-process/selectors';
 import { Offer } from '../../types/types';
 
-const EditOffer = (): JSX.Element | null => {
-  const params = useParams();
+const EditOffer = (): JSX.Element => {
+  const { id } = useParams();
   const dispatch = useAppDispatch();
   const isOfferLoading = useAppSelector(getIsOfferLoading);
   const offer = useAppSelector(getOffer);
+  const offerLoadId = useAppSelector(getOfferLoadId);
+  const user = useAppSelector(getUser);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const { id } = params;
     if (id) {
-      dispatch(fetchOffer(id));
+      const request = dispatch(fetchOffer(id));
+      return () => request.abort();
     }
-  }, [params, dispatch]);
+  }, [id, dispatch]);
 
-  if (isOfferLoading) {
+  if (isOfferLoading || offerLoadId !== id) {
     return <Spinner />;
   }
 
   if (!offer) {
-    return null;
+    return <p role="alert">Could not load this offer.</p>;
   }
 
-  const handleFormSubmit = (offerData: Offer) => {
-    dispatch(editOffer(offerData));
+  if (offer.host.email !== user.trim().toLowerCase()) {
+    return <p role="alert">Only the host can edit this offer.</p>;
+  }
+
+  const handleFormSubmit = async (offerData: Offer, photos: string[]) => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    await dispatch(editOffer({ ...offerData, photos }));
+    setIsSubmitting(false);
   };
 
   return (
@@ -38,7 +52,7 @@ const EditOffer = (): JSX.Element | null => {
       <div className="container">
         <section>
           <h1>Edit offer</h1>
-          <OfferForm offer={offer} onSubmit={handleFormSubmit} />
+          <OfferForm key={offer.id} offer={offer} onSubmit={handleFormSubmit} isSubmitting={isSubmitting} />
         </section>
       </div>
     </main>

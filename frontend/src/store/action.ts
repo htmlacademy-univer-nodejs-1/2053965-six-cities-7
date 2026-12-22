@@ -28,6 +28,21 @@ const toComment = ({ id, rating, text, postDate, author }: ApiComment, baseURL?:
 
 const getCommentsUrl = (offerId: string): string => `${ApiRoute.Offers}/${encodeURIComponent(offerId)}/comments`;
 
+const toOfferFields = (offer: NewOffer, photos: string[]) => ({
+  title: offer.title,
+  description: offer.description,
+  city: offer.city.name,
+  previewImage: offer.previewImage,
+  photos,
+  isPremium: offer.isPremium,
+  type: offer.type,
+  rooms: offer.bedrooms,
+  guests: offer.maxAdults,
+  price: offer.price,
+  amenities: offer.goods,
+  coordinates: offer.location,
+});
+
 export const Action = {
   FETCH_OFFERS: 'offers/fetch',
   FETCH_OFFER: 'offer/fetch',
@@ -98,34 +113,31 @@ export const postOffer = createAsyncThunk<void, NewOffer & { photos: string[] },
   Action.POST_OFFER,
   async (newOffer, { extra }) => {
     const { api, history } = extra;
-    const { city, bedrooms, maxAdults, goods, location, ...fields } = newOffer;
     const { data } = await api.post<Pick<Offer, 'id'>>(ApiRoute.Offers, {
-      ...fields,
-      city: city.name,
-      rooms: bedrooms,
-      guests: maxAdults,
-      amenities: goods,
-      coordinates: location,
+      ...toOfferFields(newOffer, newOffer.photos),
       postDate: new Date().toISOString(),
       rating: 1,
     });
     history.push(`${AppRoute.Property}/${data.id}`);
   });
 
-export const editOffer = createAsyncThunk<void, Offer, { extra: Extra }>(
+export const editOffer = createAsyncThunk<Omit<CityOffer, 'isFavorite'>, Offer & { photos: string[] }, { extra: Extra }>(
   Action.EDIT_OFFER,
   async (offer, { extra }) => {
     const { api, history } = extra;
-    const { data } = await api.patch<Offer>(`${ApiRoute.LegacyOffers}/${offer.id}`, offer);
-    history.push(`${AppRoute.Property}/${data.id}`);
+    const { data } = await api.put<ApiOffer>(`${ApiRoute.Offers}/${encodeURIComponent(offer.id)}`, toOfferFields(offer, offer.photos));
+    const { id, title, type, price, city, isPremium, rating, previewImage } = data;
+    history.replace(`${AppRoute.Property}/${id}`);
+
+    return { id, title, type, price, city, isPremium, rating, previewImage };
   });
 
 export const deleteOffer = createAsyncThunk<void, string, { extra: Extra }>(
   Action.DELETE_OFFER,
   async (id, { extra }) => {
     const { api, history } = extra;
-    await api.delete(`${ApiRoute.LegacyOffers}/${id}`);
-    history.push(AppRoute.Root);
+    await api.delete(`${ApiRoute.Offers}/${encodeURIComponent(id)}`);
+    history.replace(AppRoute.Root);
   });
 
 export const fetchPremiumOffers = createAsyncThunk<CityOffer[], CityName, { extra: Extra }>(

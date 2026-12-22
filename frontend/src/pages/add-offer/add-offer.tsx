@@ -39,7 +39,7 @@ const AddOffer = (): JSX.Element => {
       <div className="container">
         <section>
           <h1>Add new offer</h1>
-          <OfferForm offer={emptyOffer} onSubmit={handleFormSubmit} isCreating isSubmitting={isSubmitting} />
+          <OfferForm offer={emptyOffer} onSubmit={handleFormSubmit} isSubmitting={isSubmitting} />
         </section>
       </div>
     </main>

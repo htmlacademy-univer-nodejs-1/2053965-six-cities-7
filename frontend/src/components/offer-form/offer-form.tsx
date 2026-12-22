@@ -48,7 +48,6 @@ const getCity = (cityName: FormDataEntryValue | null): City => {
 type OfferFormProps<T> = {
   offer: T;
   onSubmit: (offerData: T, photos: string[]) => void;
-  isCreating?: boolean;
   isSubmitting?: boolean;
 };
 
@@ -57,7 +56,6 @@ const PHOTO_COUNT = 6;
 const OfferForm = <T extends Offer | NewOffer>({
   offer,
   onSubmit,
-  isCreating = false,
   isSubmitting = false,
 }: OfferFormProps<T>): JSX.Element => {
   const {
@@ -73,6 +71,7 @@ const OfferForm = <T extends Offer | NewOffer>({
     goods: chosenGoods,
     location,
   } = offer;
+  const images = 'images' in offer ? offer.images : [];
   const [chosenLocation, setChosenLocation] = useState(location);
   const [chosenCity, setChosenCity] = useState(city);
   const [hasGoodsError, setHasGoodsError] = useState(false);
@@ -94,7 +93,7 @@ const OfferForm = <T extends Offer | NewOffer>({
     const formData = new FormData(e.currentTarget);
     const goods = getGoods(formData.entries());
 
-    if (isCreating && goods.length === 0) {
+    if (goods.length === 0) {
       setHasGoodsError(true);
       return;
     }
@@ -136,8 +135,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.title}
             id="title"
             required
-            minLength={isCreating ? 10 : undefined}
-            maxLength={isCreating ? 100 : undefined}
+            minLength={10}
+            maxLength={100}
             defaultValue={title}
           />
         </div>
@@ -164,8 +163,8 @@ const OfferForm = <T extends Offer | NewOffer>({
           name={FormFieldName.description}
           id="description"
           required
-          minLength={isCreating ? 20 : undefined}
-          maxLength={isCreating ? 1024 : undefined}
+          minLength={20}
+          maxLength={1024}
           defaultValue={description}
         />
       </div>
@@ -175,7 +174,7 @@ const OfferForm = <T extends Offer | NewOffer>({
         </label>
         <input
           className="form__input offer-form__text-input"
-          type={isCreating ? 'text' : 'url'}
+          type="text"
           placeholder="Preview image"
           name={FormFieldName.previewImage}
           id="previewImage"
@@ -183,23 +182,22 @@ const OfferForm = <T extends Offer | NewOffer>({
           defaultValue={previewImage}
         />
       </div>
-      {isCreating && (
-        <fieldset>
-          <legend>Gallery photo links</legend>
-          {Array.from({ length: PHOTO_COUNT }, (_, index) => (
-            <div className="form__input-wrapper" key={index}>
-              <label htmlFor={`photo-${index}`}>Photo {index + 1}</label>
-              <input
-                className="form__input offer-form__text-input"
-                type="text"
-                id={`photo-${index}`}
-                name={FormFieldName.photo}
-                required
-              />
-            </div>
-          ))}
-        </fieldset>
-      )}
+      <fieldset>
+        <legend>Gallery photo links</legend>
+        {Array.from({ length: PHOTO_COUNT }, (_, index) => (
+          <div className="form__input-wrapper" key={index}>
+            <label htmlFor={`photo-${index}`}>Photo {index + 1}</label>
+            <input
+              className="form__input offer-form__text-input"
+              type="text"
+              id={`photo-${index}`}
+              name={FormFieldName.photo}
+              defaultValue={images[index]}
+              required
+            />
+          </div>
+        ))}
+      </fieldset>
       <fieldset className="type-fieldset">
         <div className="form__input-wrapper">
           <label htmlFor="type" className="type-fieldset__label">
@@ -227,9 +225,9 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="100"
             name={FormFieldName.price}
             id="price"
-            required={isCreating}
-            min={isCreating ? 100 : undefined}
-            max={isCreating ? 100000 : undefined}
+            required
+            min={100}
+            max={100000}
             defaultValue={price}
           />
         </div>
@@ -245,8 +243,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             id="bedrooms"
             required
             step={1}
-            min={isCreating ? 1 : undefined}
-            max={isCreating ? 8 : undefined}
+            min={1}
+            max={8}
             defaultValue={bedrooms}
           />
         </div>
@@ -262,8 +260,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             id="maxAdults"
             required
             step={1}
-            min={isCreating ? 1 : undefined}
-            max={isCreating ? 10 : undefined}
+            min={1}
+            max={10}
             defaultValue={maxAdults}
           />
         </div>
