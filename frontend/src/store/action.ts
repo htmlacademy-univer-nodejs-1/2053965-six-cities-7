@@ -2,14 +2,21 @@ import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
-import type { UserAuth, User, Offer, CityName, CityOffer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
-import { ApiRoute, AppRoute, HttpCode } from '../const';
+import type { ApiComment, ApiOffer, ApiUser, UserAuth, User, Offer, CityName, CityOffer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import { ApiRoute, AppRoute, CityLocation, HttpCode } from '../const';
 import { Token } from '../utils';
 
 type Extra = {
   api: AxiosInstance;
   history: History;
 }
+
+const toUser = ({ name, email, avatar, type }: ApiUser, baseURL?: string): User => ({
+  name,
+  email,
+  avatarUrl: new URL(avatar, baseURL).href,
+  isPro: type === 'pro',
+});
 
 export const Action = {
   FETCH_OFFERS: 'offers/fetch',
@@ -48,18 +55,29 @@ export const fetchFavoriteOffers = createAsyncThunk<Offer[], undefined, { extra:
 
 export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>(
   Action.FETCH_OFFER,
-  async (id, { extra }) => {
+  async (id, { extra, signal }) => {
     const { api, history } = extra;
 
     try {
-      const { data } = await api.get<Offer>(`${ApiRoute.Offers}/${id}`);
+      const { data } = await api.get<ApiOffer>(`${ApiRoute.OfferDetails}/${encodeURIComponent(id)}`);
+      const { city, coordinates, rooms, guests, amenities, author, photos, ...card } = data;
 
-      return data;
+      return {
+        ...card,
+        city: { name: city, location: CityLocation[city] },
+        location: coordinates,
+        bedrooms: rooms,
+        maxAdults: guests,
+        goods: amenities,
+        host: toUser(author, api.defaults.baseURL),
+        images: photos,
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
+      const status = axiosError.response?.status;
 
-      if (axiosError.response?.status === HttpCode.NotFound) {
-        history.push(AppRoute.NotFound);
+      if (!signal.aborted && (status === HttpCode.NotFound || status === HttpCode.BadRequest)) {
+        history.replace(AppRoute.NotFound);
       }
 
       return Promise.reject(error);
@@ -90,11 +108,13 @@ export const deleteOffer = createAsyncThunk<void, string, { extra: Extra }>(
     history.push(AppRoute.Root);
   });
 
-export const fetchPremiumOffers = createAsyncThunk<Offer[], string, { extra: Extra }>(
+export const fetchPremiumOffers = createAsyncThunk<CityOffer[], CityName, { extra: Extra }>(
   Action.FETCH_PREMIUM_OFFERS,
   async (cityName, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(`${ApiRoute.Premium}?city=${cityName}`);
+    const { data } = await api.get<CityOffer[]>(`${ApiRoute.Cities}/${encodeURIComponent(cityName)}/offers`, {
+      params: { isPremium: true },
+    });
 
     return data;
   });
@@ -103,9 +123,15 @@ export const fetchComments = createAsyncThunk<Comment[], Offer['id'], { extra: E
   Action.FETCH_COMMENTS,
   async (id, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Comment[]>(`${ApiRoute.Comments}/${id}`);
+    const { data } = await api.get<ApiComment[]>(`${ApiRoute.OfferDetails}/${encodeURIComponent(id)}/comments`);
 
-    return data;
+    return data.map(({ id: commentId, rating, text, postDate, author }) => ({
+      id: commentId,
+      rating,
+      comment: text,
+      date: postDate,
+      user: toUser(author, api.defaults.baseURL),
+    }));
   });
 
 export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { extra: Extra }>(

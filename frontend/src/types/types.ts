@@ -62,6 +62,26 @@ export type CityOffer = OfferCard & {
   city: CityName;
 };
 
+export type ApiUser = Pick<User, 'name' | 'email'> & {
+  avatar: string;
+  type: UserRegister['type'];
+};
+
+export type ApiOffer = CityOffer & Pick<Offer, 'description'> & {
+  coordinates: Location;
+  rooms: number;
+  guests: number;
+  amenities: string[];
+  author: ApiUser;
+  photos: string[];
+};
+
+export type ApiComment = Pick<Comment, 'id' | 'rating'> & {
+  text: string;
+  postDate: string;
+  author: ApiUser;
+};
+
 export type NewOffer = {
   title: string;
   description: string;

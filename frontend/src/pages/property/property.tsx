@@ -18,46 +18,56 @@ import { CommentAuth } from '../../types/types';
 import { getIsAuthorized } from '../../store/user-process/selectors';
 import {
   getIsOfferLoading,
+  getOfferLoadId,
   getPremiumOffers,
   getOffer,
   selectComments,
+  getCommentsLoadStatus,
   getCommentStatus,
 } from '../../store/site-data/selectors';
 import { getUser } from '../../store/user-process/selectors';
 import Bookmark from '../../components/bookmark/bookmark';
-import { AppRoute } from '../../const';
+import { AppRoute, SubmitStatus } from '../../const';
 
-const Property = (): JSX.Element | null => {
-  const params = useParams();
+const Property = (): JSX.Element => {
+  const { id: routeId } = useParams();
   const dispatch = useAppDispatch();
   const isAuthorized = useAppSelector(getIsAuthorized);
   const isOfferLoading = useAppSelector(getIsOfferLoading);
+  const offerLoadId = useAppSelector(getOfferLoadId);
   const user = useAppSelector(getUser);
   const offer = useAppSelector(getOffer);
   const premiumOffers = useAppSelector(getPremiumOffers);
   const comments = useAppSelector(selectComments);
+  const commentsLoadStatus = useAppSelector(getCommentsLoadStatus);
   const commentStatus = useAppSelector(getCommentStatus);
+  const offerCity = offer?.id === routeId ? offer?.city.name : undefined;
 
   useEffect(() => {
-    const { id } = params;
-    if (id) {
-      dispatch(fetchOffer(id));
-      dispatch(fetchComments(id));
+    if (routeId) {
+      const request = dispatch(fetchOffer(routeId));
+      return () => request.abort();
     }
-  }, [params, dispatch]);
+  }, [routeId, dispatch]);
 
   useEffect(() => {
-    if (offer) {
-      dispatch(fetchPremiumOffers(offer.city.name));
-    }
-  }, [dispatch, offer]);
+    if (routeId && offerCity) {
+      const commentsRequest = dispatch(fetchComments(routeId));
+      const premiumRequest = dispatch(fetchPremiumOffers(offerCity));
 
-  if (isOfferLoading) {
+      return () => {
+        commentsRequest.abort();
+        premiumRequest.abort();
+      };
+    }
+  }, [dispatch, routeId, offerCity]);
+
+  if (isOfferLoading || offerLoadId !== routeId) {
     return <Spinner />;
   }
 
   if (!offer) {
-    return null;
+    return <p role="alert">Could not load this offer.</p>;
   }
 
   const {
@@ -78,13 +88,6 @@ const Property = (): JSX.Element | null => {
     location,
   } = offer;
   const isAuthor = host.email === user;
-  const locations = premiumOffers.map(
-    ({ id: premiumId, location: premiumLocation }) => ({
-      id: premiumId,
-      ...premiumLocation,
-    })
-  );
-  locations.push({ id, ...location });
 
   const handleDeleteClick = () => {
     dispatch(deleteOffer(id));
@@ -196,6 +199,8 @@ const Property = (): JSX.Element | null => {
                   <p className="property__text">{description}</p>
                 </div>
               </div>
+              {commentsLoadStatus === SubmitStatus.Pending && <p role="status">Loading reviews…</p>}
+              {commentsLoadStatus === SubmitStatus.Rejected && <p role="alert">Could not load reviews.</p>}
               <ReviewList
                 reviews={comments}
                 isAuthorized={isAuthorized}
@@ -206,7 +211,7 @@ const Property = (): JSX.Element | null => {
           </div>
           <Map
             city={city}
-            locations={locations}
+            locations={[{ id, ...location }]}
             activeOffer={id}
             place="property"
           />

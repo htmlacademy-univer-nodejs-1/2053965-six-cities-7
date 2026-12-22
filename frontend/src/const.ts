@@ -44,6 +44,7 @@ export enum AppRoute {
 
 export enum ApiRoute {
   Offers = '/hotels',
+  OfferDetails = '/offers',
   Cities = '/cities',
   Login = '/users/login',
   UserStatus = '/users/status',
@@ -51,7 +52,6 @@ export enum ApiRoute {
   Register = '/users/register',
   Comments = '/comments',
   Favorite = '/favorite',
-  Premium = '/premium',
 }
 
 export enum AuthorizationStatus {
@@ -74,6 +74,7 @@ export enum StoreSlice {
 }
 
 export enum HttpCode {
+  BadRequest = 400,
   NotFound = 404,
   NoAuth = 401,
 }

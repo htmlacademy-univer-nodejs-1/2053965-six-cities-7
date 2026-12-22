@@ -10,11 +10,13 @@ const initialState: SiteData = {
   offersRequestId: null,
   offersStatus: SubmitStatus.Still,
   offer: null,
+  offerLoadId: null,
   isOfferLoading: false,
   favoriteOffers: [],
   isFavoriteOffersLoading: false,
   premiumOffers: [],
   comments: [],
+  commentsLoadStatus: SubmitStatus.Still,
   commentStatus: SubmitStatus.Still,
 };
 
@@ -52,21 +54,38 @@ export const siteData = createSlice({
       .addCase(fetchFavoriteOffers.rejected, (state) => {
         state.isFavoriteOffersLoading = false;
       })
-      .addCase(fetchOffer.pending, (state) => {
+      .addCase(fetchOffer.pending, (state, action) => {
+        state.offerLoadId = action.meta.arg;
+        state.offer = null;
         state.isOfferLoading = true;
+        state.premiumOffers = [];
+        state.comments = [];
+        state.commentsLoadStatus = SubmitStatus.Still;
+        state.commentStatus = SubmitStatus.Still;
       })
       .addCase(fetchOffer.fulfilled, (state, action) => {
         state.offer = action.payload;
         state.isOfferLoading = false;
       })
-      .addCase(fetchOffer.rejected, (state) => {
-        state.isOfferLoading = false;
+      .addCase(fetchOffer.rejected, (state, action) => {
+        if (!action.meta.aborted) {
+          state.isOfferLoading = false;
+        }
       })
       .addCase(fetchPremiumOffers.fulfilled, (state, action) => {
         state.premiumOffers = action.payload;
       })
+      .addCase(fetchComments.pending, (state) => {
+        state.commentsLoadStatus = SubmitStatus.Pending;
+      })
       .addCase(fetchComments.fulfilled, (state, action) => {
         state.comments = action.payload;
+        state.commentsLoadStatus = SubmitStatus.Fullfilled;
+      })
+      .addCase(fetchComments.rejected, (state, action) => {
+        if (!action.meta.aborted) {
+          state.commentsLoadStatus = SubmitStatus.Rejected;
+        }
       })
       .addCase(postComment.pending, (state) => {
         state.commentStatus = SubmitStatus.Pending;

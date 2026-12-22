@@ -10,11 +10,13 @@ export type SiteData = {
     offersRequestId: string | null;
     offersStatus: SubmitStatus;
     offer: Offer | null;
+    offerLoadId: string | null;
     isOfferLoading: boolean;
     favoriteOffers: Offer[];
     isFavoriteOffersLoading: boolean;
-    premiumOffers: Offer[];
+    premiumOffers: CityOffer[];
     comments: Comment[];
+    commentsLoadStatus: SubmitStatus;
     commentStatus: SubmitStatus;
 };
 

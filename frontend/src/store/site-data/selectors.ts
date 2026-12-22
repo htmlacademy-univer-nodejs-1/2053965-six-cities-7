@@ -16,10 +16,12 @@ export const getIsFavoriteOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }:
 export const getFavoriteOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): Offer[] => SITE_DATA.favoriteOffers;
 
 export const getIsOfferLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isOfferLoading;
+export const getOfferLoadId = ({ [StoreSlice.SiteData]: SITE_DATA }: State): string | null => SITE_DATA.offerLoadId;
 export const getOffer = ({ [StoreSlice.SiteData]: SITE_DATA }: State): Offer | null => SITE_DATA.offer;
 
-export const getPremiumOffers = ({ [StoreSlice.SiteData]: SITE_DATA }: State): Offer[] => SITE_DATA.premiumOffers;
+export const getPremiumOffers = ({ [StoreSlice.SiteData]: SITE_DATA }: State): CityOffer[] => SITE_DATA.premiumOffers;
 export const getComments = ({ [StoreSlice.SiteData]: SITE_DATA }: State): Comment[] => SITE_DATA.comments;
+export const getCommentsLoadStatus = ({ [StoreSlice.SiteData]: SITE_DATA }: State): SubmitStatus => SITE_DATA.commentsLoadStatus;
 export const getCommentStatus = ({ [StoreSlice.SiteData]: SITE_DATA }: State): SubmitStatus => SITE_DATA.commentStatus;
 
 export const selectOffers = createSelector(
