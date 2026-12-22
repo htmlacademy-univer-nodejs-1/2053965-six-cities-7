@@ -1,8 +1,7 @@
-import type { FormEvent, MouseEvent, ChangeEvent } from 'react';
-import { useState } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { CityName, UserRegister } from '../../types/types';
+import type { CityName } from '../../types/types';
 import { useAppDispatch } from '../../hooks';
 import { registerUser } from '../../store/action';
 import { getRandomElement } from '../../utils';
@@ -11,23 +10,16 @@ import { setCity } from '../../store/site-process/site-process';
 
 const Register = (): JSX.Element => {
   const dispatch = useAppDispatch();
-  const [avatar, setAvatar] = useState<File | undefined>();
-
-  const handleAvatarUpload = (evt: ChangeEvent<HTMLInputElement>) => {
-    if (!evt.target.files) {
-      return;
-    }
-    setAvatar(evt.target.files[0]);
-  };
-
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
+    const formData = new FormData(e.currentTarget);
 
-    const formData = new FormData(form) as Iterable<[UserRegister]>;
-    const data = Object.fromEntries(formData);
-
-    dispatch(registerUser(data));
+    dispatch(registerUser({
+      name: String(formData.get('name') ?? '').trim(),
+      email: String(formData.get('email') ?? ''),
+      password: String(formData.get('password') ?? ''),
+      type: formData.has('isPro') ? 'pro' : 'regular',
+    }));
   };
 
   const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -74,29 +66,6 @@ const Register = (): JSX.Element => {
                 minLength={6}
                 maxLength={12}
               />
-            </div>
-            <div
-              className="login__input-wrapper form__input-wrapper register-form__avatar-wrapper"
-            >
-              <input
-                className="visually-hidden"
-                type="file"
-                name="avatar"
-                id="avatar"
-                accept="image/png, image/jpeg"
-                onChange={handleAvatarUpload}
-              />
-              <label htmlFor="avatar" className="register-form__avatar-label">
-                {avatar ? (
-                  <img
-                    src={URL.createObjectURL(avatar)}
-                    alt="Avatar preview"
-                    className="register-form__avatar-preview"
-                  />
-                ) : (
-                  'Upload avatar'
-                )}
-              </label>
             </div>
             <div className="register-form__is-pro-wrapper">
               <input
