@@ -27,8 +27,8 @@ export const URL_MARKER_CURRENT = 'img/pin-active.svg';
 export const ZOOM = 13;
 
 export const MAX_COMMENTS = 10;
-export const MIN_COMMENT_LENGTH = 50;
-export const MAX_COMMENT_LENGTH = 300;
+export const MIN_COMMENT_LENGTH = 5;
+export const MAX_COMMENT_LENGTH = 1024;
 
 
 export enum AppRoute {
@@ -50,7 +50,6 @@ export enum ApiRoute {
   UserStatus = '/users/status',
   Logout = '/logout',
   Register = '/users/register',
-  Comments = '/comments',
   Favorite = '/favorite',
 }
 

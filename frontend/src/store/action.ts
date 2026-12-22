@@ -18,6 +18,16 @@ const toUser = ({ name, email, avatar, type }: ApiUser, baseURL?: string): User 
   isPro: type === 'pro',
 });
 
+const toComment = ({ id, rating, text, postDate, author }: ApiComment, baseURL?: string): Comment => ({
+  id,
+  rating,
+  comment: text,
+  date: postDate,
+  user: toUser(author, baseURL),
+});
+
+const getCommentsUrl = (offerId: string): string => `${ApiRoute.Offers}/${encodeURIComponent(offerId)}/comments`;
+
 export const Action = {
   FETCH_OFFERS: 'offers/fetch',
   FETCH_OFFER: 'offer/fetch',
@@ -133,15 +143,9 @@ export const fetchComments = createAsyncThunk<Comment[], Offer['id'], { extra: E
   Action.FETCH_COMMENTS,
   async (id, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<ApiComment[]>(`${ApiRoute.Offers}/${encodeURIComponent(id)}/comments`);
+    const { data } = await api.get<ApiComment[]>(getCommentsUrl(id));
 
-    return data.map(({ id: commentId, rating, text, postDate, author }) => ({
-      id: commentId,
-      rating,
-      comment: text,
-      date: postDate,
-      user: toUser(author, api.defaults.baseURL),
-    }));
+    return data.map((comment) => toComment(comment, api.defaults.baseURL));
   });
 
 export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { extra: Extra }>(
@@ -199,13 +203,13 @@ export const registerUser = createAsyncThunk<void, UserRegister, { extra: Extra 
   });
 
 
-export const postComment = createAsyncThunk<Comment[], CommentAuth, { extra: Extra }>(
+export const postComment = createAsyncThunk<Comment, CommentAuth, { extra: Extra }>(
   Action.POST_COMMENT,
   async ({ id, comment, rating }, { extra }) => {
     const { api } = extra;
-    const { data } = await api.post<Comment[]>(`${ApiRoute.Comments}/${id}`, { comment, rating });
+    const { data } = await api.post<ApiComment>(getCommentsUrl(id), { text: comment, rating });
 
-    return data;
+    return toComment(data, api.defaults.baseURL);
   });
 
 export const postFavorite = createAsyncThunk<Offer, FavoriteAuth, { extra: Extra }>(

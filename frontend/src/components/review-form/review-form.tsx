@@ -12,7 +12,10 @@ type ReviewFormProps = {
 const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
   const [text, setText] = useState<string>('');
   const [rating, setRating] = useState<number>(0);
-  const isSubmiting = submitStatus === SubmitStatus.Pending;
+  const isSubmitting = submitStatus === SubmitStatus.Pending;
+  const trimmedText = text.trim();
+  const canSubmit = !isSubmitting && rating > 0 &&
+    trimmedText.length >= MIN_COMMENT_LENGTH && trimmedText.length <= MAX_COMMENT_LENGTH;
 
   const handleTextareaChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setText(e.target.value);
@@ -25,8 +28,12 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (!canSubmit) {
+      return;
+    }
+
     onSubmit({
-      comment: text,
+      comment: trimmedText,
       rating
     });
   };
@@ -55,7 +62,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
               type="radio"
               checked={STARS_COUNT - i === rating}
               onChange={handleInputChange}
-              disabled={isSubmiting}
+              disabled={isSubmitting}
             />
             <label
               htmlFor={`${STARS_COUNT - i}-stars`}
@@ -75,7 +82,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
         placeholder="Tell how was your stay, what you like and what can be improved"
         value={text}
         onChange={handleTextareaChange}
-        disabled={isSubmiting}
+        disabled={isSubmitting}
       />
       <div className="reviews__button-wrapper">
         <p className="reviews__help">
@@ -84,7 +91,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
             between <b className="reviews__text-amount">{MIN_COMMENT_LENGTH} and {MAX_COMMENT_LENGTH} characters</b>.
         </p>
         <button
-          disabled={isSubmiting || !rating || (text.length < MIN_COMMENT_LENGTH || text.length > MAX_COMMENT_LENGTH)}
+          disabled={!canSubmit}
           className="reviews__submit form__submit button"
           type="submit"
         >

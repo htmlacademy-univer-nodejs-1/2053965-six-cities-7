@@ -18,6 +18,7 @@ const initialState: SiteData = {
   comments: [],
   commentsLoadStatus: SubmitStatus.Still,
   commentStatus: SubmitStatus.Still,
+  commentRequestId: null,
 };
 
 export const siteData = createSlice({
@@ -62,6 +63,7 @@ export const siteData = createSlice({
         state.comments = [];
         state.commentsLoadStatus = SubmitStatus.Still;
         state.commentStatus = SubmitStatus.Still;
+        state.commentRequestId = null;
       })
       .addCase(fetchOffer.fulfilled, (state, action) => {
         state.offer = action.payload;
@@ -79,7 +81,11 @@ export const siteData = createSlice({
         state.commentsLoadStatus = SubmitStatus.Pending;
       })
       .addCase(fetchComments.fulfilled, (state, action) => {
-        state.comments = action.payload;
+        const receivedIds = new Set(action.payload.map(({ id }) => id));
+        state.comments = [
+          ...state.comments.filter(({ id }) => !receivedIds.has(id)),
+          ...action.payload,
+        ];
         state.commentsLoadStatus = SubmitStatus.Fullfilled;
       })
       .addCase(fetchComments.rejected, (state, action) => {
@@ -87,15 +93,25 @@ export const siteData = createSlice({
           state.commentsLoadStatus = SubmitStatus.Rejected;
         }
       })
-      .addCase(postComment.pending, (state) => {
+      .addCase(postComment.pending, (state, action) => {
         state.commentStatus = SubmitStatus.Pending;
+        state.commentRequestId = action.meta.requestId;
       })
       .addCase(postComment.fulfilled, (state, action) => {
-        state.comments = action.payload;
-        state.commentStatus = SubmitStatus.Fullfilled;
+        const comment = action.payload;
+        if (state.offerLoadId === action.meta.arg.id && !state.comments.some(({ id }) => id === comment.id)) {
+          state.comments.unshift(comment);
+        }
+        if (state.commentRequestId === action.meta.requestId) {
+          state.commentStatus = SubmitStatus.Fullfilled;
+          state.commentRequestId = null;
+        }
       })
-      .addCase(postComment.rejected, (state) => {
-        state.commentStatus = SubmitStatus.Rejected;
+      .addCase(postComment.rejected, (state, action) => {
+        if (state.commentRequestId === action.meta.requestId) {
+          state.commentStatus = SubmitStatus.Rejected;
+          state.commentRequestId = null;
+        }
       })
       .addCase(postFavorite.fulfilled, (state, action) => {
         const updatedOffer = action.payload;

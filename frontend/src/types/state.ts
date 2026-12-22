@@ -18,6 +18,7 @@ export type SiteData = {
     comments: Comment[];
     commentsLoadStatus: SubmitStatus;
     commentStatus: SubmitStatus;
+    commentRequestId: string | null;
 };
 
 export type SiteProcess = {
