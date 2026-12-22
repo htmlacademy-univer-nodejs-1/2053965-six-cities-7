@@ -1,10 +1,14 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 
 import { Token } from './utils';
 
-const BACKEND_URL = 'https://10.react.pages.academy/six-cities';
+const BACKEND_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 const REQUEST_TIMEOUT = 5000;
+
+type ApiErrorResponse = {
+  error?: string;
+};
 
 export const createAPI = (): AxiosInstance => {
   const api = axios.create({
@@ -13,11 +17,13 @@ export const createAPI = (): AxiosInstance => {
   });
 
   api.interceptors.request.use(
-    (config: AxiosRequestConfig) => {
+    (config) => {
       const token = Token.get();
 
       if (token) {
-        config.headers['x-token'] = token;
+        config.headers = Object.assign(config.headers ?? {}, {
+          Authorization: `Bearer ${token}`,
+        });
       }
 
       return config;
@@ -26,9 +32,9 @@ export const createAPI = (): AxiosInstance => {
 
   api.interceptors.response.use(
     (response) => response,
-    (error: AxiosError) => {
+    (error: AxiosError<ApiErrorResponse>) => {
       toast.dismiss();
-      toast.warn(error.response ? error.response.data.error : error.message);
+      toast.warn(error.response?.data?.error || error.message);
 
       return Promise.reject(error);
     }
