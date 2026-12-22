@@ -6,7 +6,9 @@ import { fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment
 
 const initialState: SiteData = {
   offers: [],
-  isOffersLoading: false,
+  offersCity: null,
+  offersRequestId: null,
+  offersStatus: SubmitStatus.Still,
   offer: null,
   isOfferLoading: false,
   favoriteOffers: [],
@@ -22,15 +24,23 @@ export const siteData = createSlice({
   reducers: {},
   extraReducers(builder) {
     builder
-      .addCase(fetchOffers.pending, (state) => {
-        state.isOffersLoading = true;
+      .addCase(fetchOffers.pending, (state, action) => {
+        state.offersCity = action.meta.arg;
+        state.offersRequestId = action.meta.requestId;
+        state.offersStatus = SubmitStatus.Pending;
       })
       .addCase(fetchOffers.fulfilled, (state, action) => {
-        state.offers = action.payload;
-        state.isOffersLoading = false;
+        if (state.offersRequestId === action.meta.requestId) {
+          state.offers = action.payload;
+          state.offersRequestId = null;
+          state.offersStatus = SubmitStatus.Fullfilled;
+        }
       })
-      .addCase(fetchOffers.rejected, (state) => {
-        state.isOffersLoading = false;
+      .addCase(fetchOffers.rejected, (state, action) => {
+        if (state.offersRequestId === action.meta.requestId) {
+          state.offersRequestId = null;
+          state.offersStatus = SubmitStatus.Rejected;
+        }
       })
       .addCase(fetchFavoriteOffers.pending, (state) => {
         state.isFavoriteOffersLoading = true;
@@ -70,7 +80,10 @@ export const siteData = createSlice({
       })
       .addCase(postFavorite.fulfilled, (state, action) => {
         const updatedOffer = action.payload;
-        state.offers = state.offers.map((offer) => offer.id === updatedOffer.id ? updatedOffer : offer);
+        const cityOffer = state.offers.find((offer) => offer.id === updatedOffer.id);
+        if (cityOffer) {
+          cityOffer.isFavorite = updatedOffer.isFavorite;
+        }
 
         if (state.offer && state.offer.id === updatedOffer.id) {
           state.offer = updatedOffer;

@@ -1,6 +1,6 @@
 import type { SortName } from '../../types/types';
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../hooks';
 import { setSorting } from '../../store/site-process/site-process';
@@ -9,34 +9,47 @@ import Map from '../map/map';
 import SortingList from '../sorting-list/sorting-list';
 import Spinner from '../spinner/spinner';
 import { getCity, getSorting } from '../../store/site-process/selectors';
-import { getIsOffersLoading, selectOffers } from '../../store/site-data/selectors';
+import { getOffersStatus, selectOffers } from '../../store/site-data/selectors';
+import { getAuthorizationStatus } from '../../store/user-process/selectors';
+import { fetchOffers } from '../../store/action';
+import { AuthorizationStatus, SubmitStatus } from '../../const';
 import CardListEmpty from '../card-list-empty/card-list-empty';
 
 const CardList = (): JSX.Element => {
   const dispatch = useAppDispatch();
   const activeSorting = useAppSelector(getSorting);
   const activeCity = useAppSelector(getCity);
-  const isOffersLoading = useAppSelector(getIsOffersLoading);
+  const { name: cityName } = activeCity;
+  const authorizationStatus = useAppSelector(getAuthorizationStatus);
+  const offersStatus = useAppSelector(getOffersStatus);
   const offers = useAppSelector(selectOffers);
-  const [activeOffer, setActiveOffer] = useState<string | null>(null);
 
-  const isEmpty = offers.length === 0;
-
-  const handleCardMouseEnter = (id: string) => {
-    setActiveOffer(id);
-  };
-
-  const handleCardMouseLeave = () => {
-    setActiveOffer(null);
-  };
+  useEffect(() => {
+    if (authorizationStatus !== AuthorizationStatus.Unknown) {
+      dispatch(fetchOffers(cityName));
+    }
+  }, [authorizationStatus, cityName, dispatch]);
 
   const onSortingChange = (name: SortName) => {
     dispatch(setSorting(name));
   };
 
-  if (isOffersLoading) {
+  if (offersStatus === SubmitStatus.Still || offersStatus === SubmitStatus.Pending) {
     return <Spinner />;
   }
+
+  if (offersStatus === SubmitStatus.Rejected) {
+    return (
+      <div className="cities__places-container container">
+        <p role="alert">Could not load places to stay in {cityName}.</p>
+        <button className="button" type="button" onClick={() => dispatch(fetchOffers(cityName))}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const isEmpty = offers.length === 0;
 
   return (
     <div className={`cities__places-container container${isEmpty ? ' cities__places-container page__main--index-empty' : ''}`}>
@@ -50,14 +63,12 @@ const CardList = (): JSX.Element => {
               <Card
                 key={offer.id}
                 {...offer}
-                onMouseEnter={handleCardMouseEnter}
-                onMouseLeave={handleCardMouseLeave}
               />
             ))}
           </div>
         </section>)}
       <div className="cities__right-section">
-        {!isEmpty && <Map locations={offers.map(({ id, location }) => ({ id, ...location }))} city={activeCity} activeOffer={activeOffer} />}
+        {!isEmpty && <Map locations={[]} city={activeCity} />}
       </div>
     </div>
   );

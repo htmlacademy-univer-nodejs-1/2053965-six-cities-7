@@ -1,4 +1,4 @@
-import { Offer, Location, CityName, SortName } from './types/types';
+import { OfferCard, Location, CityName, SortName } from './types/types';
 
 export const CITIES = [
   'Paris',
@@ -44,6 +44,7 @@ export enum AppRoute {
 
 export enum ApiRoute {
   Offers = '/hotels',
+  Cities = '/cities',
   Login = '/users/login',
   UserStatus = '/users/status',
   Logout = '/logout',
@@ -85,7 +86,7 @@ export enum SubmitStatus {
 }
 
 export const Comparator: {
-  [key in SortName]: (a: Offer, b: Offer) => number;
+  [key in SortName]: (a: OfferCard, b: OfferCard) => number;
 } = {
   Popular: () => 0,
   PriceIncrease: (a, b) => a.price - b.price,

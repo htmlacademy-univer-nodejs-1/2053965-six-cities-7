@@ -1,12 +1,16 @@
 import { createSelector } from '@reduxjs/toolkit';
 
 import type { State } from '../../types/state';
-import type { Offer, Comment } from '../../types/types';
+import type { Offer, CityOffer, Comment } from '../../types/types';
 import { Comparator, MAX_COMMENTS, StoreSlice, SubmitStatus } from '../../const';
 import { getCity, getSorting } from '../site-process/selectors';
 
-export const getIsOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isOffersLoading;
-export const getOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): Offer[] => SITE_DATA.offers;
+export const getOffersStatus = (state: State): SubmitStatus => {
+  const { offersCity, offersStatus } = state[StoreSlice.SiteData];
+  return offersCity === getCity(state).name ? offersStatus : SubmitStatus.Still;
+};
+
+const getOffers = ({ [StoreSlice.SiteData]: SITE_DATA }: State): CityOffer[] => SITE_DATA.offers;
 
 export const getIsFavoriteOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isFavoriteOffersLoading;
 export const getFavoriteOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): Offer[] => SITE_DATA.favoriteOffers;
@@ -20,7 +24,7 @@ export const getCommentStatus = ({ [StoreSlice.SiteData]: SITE_DATA }: State): S
 
 export const selectOffers = createSelector(
   [getOffers, getCity, getSorting],
-  (offers, city, sorting) => offers.filter((offer) => offer.city.name === city.name).sort(Comparator[sorting])
+  (offers, city, sorting) => offers.filter((offer) => offer.city === city.name).sort(Comparator[sorting])
 );
 
 export const selectComments = createSelector(

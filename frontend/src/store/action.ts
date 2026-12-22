@@ -2,7 +2,7 @@ import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
-import type { UserAuth, User, Offer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import type { UserAuth, User, Offer, CityName, CityOffer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
 import { ApiRoute, AppRoute, HttpCode } from '../const';
 import { Token } from '../utils';
 
@@ -28,11 +28,11 @@ export const Action = {
   REGISTER_USER: 'user/register'
 };
 
-export const fetchOffers = createAsyncThunk<Offer[], undefined, { extra: Extra }>(
+export const fetchOffers = createAsyncThunk<CityOffer[], CityName, { extra: Extra }>(
   Action.FETCH_OFFERS,
-  async (_, { extra }) => {
+  async (city, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(ApiRoute.Offers);
+    const { data } = await api.get<CityOffer[]>(`${ApiRoute.Cities}/${encodeURIComponent(city)}/offers`);
 
     return data;
   });
