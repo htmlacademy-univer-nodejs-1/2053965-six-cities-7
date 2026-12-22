@@ -110,11 +110,15 @@ export const fetchComments = createAsyncThunk<Comment[], Offer['id'], { extra: E
 
 export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { extra: Extra }>(
   Action.FETCH_USER_STATUS,
-  async (_, { extra }) => {
+  async (_, { extra, rejectWithValue }) => {
     const { api } = extra;
 
+    if (!Token.get()) {
+      return rejectWithValue(undefined);
+    }
+
     try {
-      const { data } = await api.get<User>(ApiRoute.Login);
+      const { data } = await api.get<Pick<User, 'email'>>(ApiRoute.UserStatus);
 
       return data.email;
     } catch (error) {
@@ -132,7 +136,7 @@ export const loginUser = createAsyncThunk<UserAuth['email'], UserAuth, { extra: 
   Action.LOGIN_USER,
   async ({ email, password }, { extra }) => {
     const { api, history } = extra;
-    const { data } = await api.post<User & { token: string }>(ApiRoute.Login, { email, password });
+    const { data } = await api.post<{ token: string }>(ApiRoute.Login, { email, password });
     const { token } = data;
 
     Token.save(token);
