@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { NewOffer } from '../../types/types';
 import { CITIES, CityLocation } from '../../const';
 import OfferForm from '../../components/offer-form/offer-form';
@@ -13,16 +15,23 @@ const emptyOffer: NewOffer = {
   type: 'apartment',
   bedrooms: 1,
   maxAdults: 1,
-  price: 0,
+  price: 100,
   goods: [],
   location: CityLocation[CITIES[0]],
 };
 
-const AddOffer = (): JSX.Element | null => {
+const AddOffer = (): JSX.Element => {
   const dispatch = useAppDispatch();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleFormSubmit = (offerData: NewOffer) => {
-    dispatch(postOffer(offerData));
+  const handleFormSubmit = async (offerData: NewOffer, photos: string[]) => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    await dispatch(postOffer({ ...offerData, photos }));
+    setIsSubmitting(false);
   };
 
   return (
@@ -30,10 +39,11 @@ const AddOffer = (): JSX.Element | null => {
       <div className="container">
         <section>
           <h1>Add new offer</h1>
-          <OfferForm offer={emptyOffer} onSubmit={handleFormSubmit} />
+          <OfferForm offer={emptyOffer} onSubmit={handleFormSubmit} isCreating isSubmitting={isSubmitting} />
         </section>
       </div>
     </main>
-  );};
+  );
+};
 
 export default AddOffer;

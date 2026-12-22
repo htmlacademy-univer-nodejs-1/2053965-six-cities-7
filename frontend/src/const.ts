@@ -43,8 +43,8 @@ export enum AppRoute {
 }
 
 export enum ApiRoute {
-  Offers = '/hotels',
-  OfferDetails = '/offers',
+  Offers = '/offers',
+  LegacyOffers = '/hotels',
   Cities = '/cities',
   Login = '/users/login',
   UserStatus = '/users/status',

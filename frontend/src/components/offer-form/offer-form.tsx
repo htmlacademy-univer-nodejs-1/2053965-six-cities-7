@@ -12,6 +12,7 @@ enum FormFieldName {
   description = 'description',
   cityName = 'cityName',
   previewImage = 'previewImage',
+  photo = 'photo',
   isPremium = 'isPremium',
   type = 'type',
   bedrooms = 'bedrooms',
@@ -46,12 +47,18 @@ const getCity = (cityName: FormDataEntryValue | null): City => {
 
 type OfferFormProps<T> = {
   offer: T;
-  onSubmit: (offerData: T) => void;
+  onSubmit: (offerData: T, photos: string[]) => void;
+  isCreating?: boolean;
+  isSubmitting?: boolean;
 };
+
+const PHOTO_COUNT = 6;
 
 const OfferForm = <T extends Offer | NewOffer>({
   offer,
   onSubmit,
+  isCreating = false,
+  isSubmitting = false,
 }: OfferFormProps<T>): JSX.Element => {
   const {
     title,
@@ -68,6 +75,7 @@ const OfferForm = <T extends Offer | NewOffer>({
   } = offer;
   const [chosenLocation, setChosenLocation] = useState(location);
   const [chosenCity, setChosenCity] = useState(city);
+  const [hasGoodsError, setHasGoodsError] = useState(false);
 
   const handleCityChange = (value: keyof typeof CityLocation) => {
     setChosenCity(getCity(value));
@@ -83,8 +91,14 @@ const OfferForm = <T extends Offer | NewOffer>({
 
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(e.currentTarget);
+    const goods = getGoods(formData.entries());
+
+    if (isCreating && goods.length === 0) {
+      setHasGoodsError(true);
+      return;
+    }
+
     const data = {
       ...offer,
       title: formData.get(FormFieldName.title),
@@ -96,11 +110,12 @@ const OfferForm = <T extends Offer | NewOffer>({
       bedrooms: Number(formData.get(FormFieldName.bedrooms)),
       maxAdults: Number(formData.get(FormFieldName.maxAdults)),
       price: Number(formData.get(FormFieldName.price)),
-      goods: getGoods(formData.entries()),
+      goods,
       location: chosenLocation,
     };
 
-    onSubmit(data);
+    const photos = formData.getAll(FormFieldName.photo).map((photo) => String(photo).trim());
+    onSubmit(data, photos);
   };
 
   return (
@@ -121,6 +136,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.title}
             id="title"
             required
+            minLength={isCreating ? 10 : undefined}
+            maxLength={isCreating ? 100 : undefined}
             defaultValue={title}
           />
         </div>
@@ -147,6 +164,8 @@ const OfferForm = <T extends Offer | NewOffer>({
           name={FormFieldName.description}
           id="description"
           required
+          minLength={isCreating ? 20 : undefined}
+          maxLength={isCreating ? 1024 : undefined}
           defaultValue={description}
         />
       </div>
@@ -156,7 +175,7 @@ const OfferForm = <T extends Offer | NewOffer>({
         </label>
         <input
           className="form__input offer-form__text-input"
-          type="url"
+          type={isCreating ? 'text' : 'url'}
           placeholder="Preview image"
           name={FormFieldName.previewImage}
           id="previewImage"
@@ -164,6 +183,23 @@ const OfferForm = <T extends Offer | NewOffer>({
           defaultValue={previewImage}
         />
       </div>
+      {isCreating && (
+        <fieldset>
+          <legend>Gallery photo links</legend>
+          {Array.from({ length: PHOTO_COUNT }, (_, index) => (
+            <div className="form__input-wrapper" key={index}>
+              <label htmlFor={`photo-${index}`}>Photo {index + 1}</label>
+              <input
+                className="form__input offer-form__text-input"
+                type="text"
+                id={`photo-${index}`}
+                name={FormFieldName.photo}
+                required
+              />
+            </div>
+          ))}
+        </fieldset>
+      )}
       <fieldset className="type-fieldset">
         <div className="form__input-wrapper">
           <label htmlFor="type" className="type-fieldset__label">
@@ -191,6 +227,9 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="100"
             name={FormFieldName.price}
             id="price"
+            required={isCreating}
+            min={isCreating ? 100 : undefined}
+            max={isCreating ? 100000 : undefined}
             defaultValue={price}
           />
         </div>
@@ -206,6 +245,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             id="bedrooms"
             required
             step={1}
+            min={isCreating ? 1 : undefined}
+            max={isCreating ? 8 : undefined}
             defaultValue={bedrooms}
           />
         </div>
@@ -221,12 +262,15 @@ const OfferForm = <T extends Offer | NewOffer>({
             id="maxAdults"
             required
             step={1}
+            min={isCreating ? 1 : undefined}
+            max={isCreating ? 10 : undefined}
             defaultValue={maxAdults}
           />
         </div>
       </fieldset>
-      <fieldset className="goods-list">
+      <fieldset className="goods-list" onChange={() => setHasGoodsError(false)}>
         <h2 className="goods-list__title">Goods</h2>
+        {hasGoodsError && <p role="alert">Select at least one amenity.</p>}
         <ul className="goods-list__list">
           {GOODS.map((good) => (
             <li key={good} className="goods-list__item">
@@ -269,7 +313,7 @@ const OfferForm = <T extends Offer | NewOffer>({
         onChange={handleLocationChange}
         location={chosenLocation}
       />
-      <button className="form__submit button" type="submit">
+      <button className="form__submit button" type="submit" disabled={isSubmitting}>
         Save
       </button>
     </form>
