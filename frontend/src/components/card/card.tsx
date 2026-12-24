@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { CityOffer } from '../../types/types';
 import { AppRoute } from '../../const';
+import { getOfferImageSource } from '../../offer-images';
 import { capitalize, getStarsWidth } from '../../utils';
 import Bookmark from '../bookmark/bookmark';
 
@@ -48,7 +49,7 @@ const Card = ({
         <Link to={`${AppRoute.Property}/${id}`}>
           <img
             className="place-card__image"
-            src={previewImage}
+            src={getOfferImageSource(previewImage)}
             width={isMini ? 150 : 260}
             height={isMini ? 110 : 200}
             alt={title}

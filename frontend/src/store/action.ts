@@ -6,6 +6,23 @@ import type { ApiComment, ApiOffer, ApiUser, UserAuth, User, Offer, CityName, Ci
 import { ApiRoute, AppRoute, CityLocation, HttpCode } from '../const';
 import { Token } from '../utils';
 
+export const Action = {
+  FETCH_OFFERS: 'offers/fetch',
+  FETCH_OFFER: 'offer/fetch',
+  POST_OFFER: 'offer/post-offer',
+  EDIT_OFFER: 'offer/edit-offer',
+  DELETE_OFFER: 'offer/delete-offer',
+  FETCH_FAVORITE_OFFERS: 'offers/fetch-favorite',
+  FETCH_PREMIUM_OFFERS: 'offers/fetch-premium',
+  FETCH_COMMENTS: 'offer/fetch-comments',
+  POST_COMMENT: 'offer/post-comment',
+  CHANGE_FAVORITE: 'favorites/change',
+  LOGIN_USER: 'user/login',
+  LOGOUT_USER: 'user/logout',
+  FETCH_USER_STATUS: 'user/fetch-status',
+  REGISTER_USER: 'user/register'
+} as const;
+
 type Extra = {
   api: AxiosInstance;
   history: History;
@@ -42,23 +59,6 @@ const toOfferFields = (offer: NewOffer, photos: string[]) => ({
   amenities: offer.goods,
   coordinates: offer.location,
 });
-
-export const Action = {
-  FETCH_OFFERS: 'offers/fetch',
-  FETCH_OFFER: 'offer/fetch',
-  POST_OFFER: 'offer/post-offer',
-  EDIT_OFFER: 'offer/edit-offer',
-  DELETE_OFFER: 'offer/delete-offer',
-  FETCH_FAVORITE_OFFERS: 'offers/fetch-favorite',
-  FETCH_PREMIUM_OFFERS: 'offers/fetch-premium',
-  FETCH_COMMENTS: 'offer/fetch-comments',
-  POST_COMMENT: 'offer/post-comment',
-  CHANGE_FAVORITE: 'favorites/change',
-  LOGIN_USER: 'user/login',
-  LOGOUT_USER: 'user/logout',
-  FETCH_USER_STATUS: 'user/fetch-status',
-  REGISTER_USER: 'user/register'
-};
 
 export const fetchOffers = createAsyncThunk<CityOffer[], CityName, { extra: Extra }>(
   Action.FETCH_OFFERS,

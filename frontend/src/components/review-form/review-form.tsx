@@ -69,7 +69,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
               className="reviews__rating-label form__rating-label"
             >
               <svg className="form__star-image" width={37} height={33}>
-                <use xlinkHref="#icon-star" />
+                <use href="#icon-star" />
               </svg>
             </label>
           </Fragment>

@@ -53,7 +53,7 @@ export class OfferController extends BaseController {
       handler: this.update,
       middlewares: [requireAuth, validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
     });
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [requireAuth, validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.deleteOffer, middlewares: [requireAuth, validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
@@ -72,7 +72,7 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.findById(params.offerId);
 
     if (!offer) {
-      throw this.notFound(params.offerId);
+      throw this.createOfferNotFoundError(params.offerId);
     }
 
     const isFavorite = userId ? (await this.userService.findFavoriteIds(userId)).has(offer.id) : false;
@@ -90,7 +90,7 @@ export class OfferController extends BaseController {
     this.ok(res, fillDTO(OfferRdo, offer));
   }
 
-  public async delete(req: ShowRequest, res: Response): Promise<void> {
+  public async deleteOffer(req: ShowRequest, res: Response): Promise<void> {
     const offer = await this.offerService.deleteById(req.params.offerId, requireUserId(req));
 
     if (!offer) {
@@ -143,10 +143,10 @@ export class OfferController extends BaseController {
     if (await this.offerService.exists(offerId)) {
       return new HttpError(StatusCodes.FORBIDDEN, 'Только автор может изменить или удалить предложение', 'OfferController');
     }
-    return this.notFound(offerId);
+    return this.createOfferNotFoundError(offerId);
   }
 
-  private notFound(offerId: string): HttpError {
+  private createOfferNotFoundError(offerId: string): HttpError {
     return new HttpError(StatusCodes.NOT_FOUND, `Предложение с id «${offerId}» не найдено`, 'OfferController');
   }
 }

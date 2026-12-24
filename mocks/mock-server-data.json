@@ -28,18 +28,18 @@
     { "name": "Dusseldorf", "latitude": 51.225402, "longitude": 6.776314 }
   ],
   "previewImages": [
-    "preview-1.jpg",
-    "preview-2.jpg",
-    "preview-3.jpg",
-    "preview-4.jpg"
+    "/img/apartment-small-03.jpg",
+    "/img/apartment-small-04.jpg",
+    "/img/room-small.jpg",
+    "/img/studio-01.jpg"
   ],
   "photos": [
-    "photo-1.jpg",
-    "photo-2.jpg",
-    "photo-3.jpg",
-    "photo-4.jpg",
-    "photo-5.jpg",
-    "photo-6.jpg"
+    "/img/apartment-01.jpg",
+    "/img/apartment-02.jpg",
+    "/img/apartment-03.jpg",
+    "/img/studio-01.jpg",
+    "/img/room.jpg",
+    "/img/studio-photos.jpg"
   ],
   "types": ["apartment", "house", "room", "hotel"],
   "amenities": [
@@ -55,7 +55,7 @@
     {
       "name": "Марсель",
       "email": "marsel@example.com",
-      "avatar": "marsel.jpg",
+      "avatar": "",
       "password": "secret123",
       "type": "pro"
     },

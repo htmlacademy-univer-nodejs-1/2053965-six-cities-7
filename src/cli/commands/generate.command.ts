@@ -13,10 +13,11 @@ export class GenerateCommand implements Command {
     const [countValue, filename, url] = parameters;
     const count = Number(countValue);
 
-    if (!Number.isInteger(count) || count <= 0 || !filename || !url) {
+    if (parameters.length !== 3 || !Number.isInteger(count) || count <= 0 || !filename?.trim() || !url?.trim()) {
       console.error(
         chalk.red('Использование: --generate <n> <filepath> <url>')
       );
+      process.exitCode = 1;
       return;
     }
 
@@ -31,6 +32,7 @@ export class GenerateCommand implements Command {
         chalk.green(`Сгенерировано предложений: ${count}. Файл: ${filename}`)
       );
     } catch (error) {
+      process.exitCode = 1;
       const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
       console.error(
         chalk.red(`Ошибка генерации: ${message}`)
