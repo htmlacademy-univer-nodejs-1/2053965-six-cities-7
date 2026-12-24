@@ -16,13 +16,24 @@ export function getRandomItems<T>(items: readonly T[], count = getRandomNumber(1
     throw new Error('В источнике тестовых данных найден пустой список');
   }
 
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  const sample = new Array<T>(Math.max(0, Math.trunc(count) || 0));
+  const sampleSize = Math.min(sample.length, items.length);
+  const remainingIndices = new Map<number, number>();
+
+  for (let i = 0; i < sampleSize; i++) {
+    const lastIndex = items.length - i - 1;
+    const selectedIndex = lastIndex === 0 ? 0 : getRandomNumber(0, lastIndex);
+    sample[i] = items[remainingIndices.get(selectedIndex) ?? selectedIndex];
+
+    // Replace the selected index with the last one in the remaining range.
+    remainingIndices.set(selectedIndex, remainingIndices.get(lastIndex) ?? lastIndex);
   }
 
-  return Array.from({length: count}, (_, index) => shuffled[index % shuffled.length]);
+  for (let i = sampleSize; i < sample.length; i++) {
+    sample[i] = sample[i % sampleSize];
+  }
+
+  return sample;
 }
 
 export function getRandomBoolean(): boolean {
