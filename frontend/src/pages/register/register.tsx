@@ -1,12 +1,13 @@
-import type { FormEvent, MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
+import type { FormEvent } from 'react';
 
-import type { CityName } from '../../types/types';
+import RandomCityLink from '../../components/random-city-link/random-city-link';
 import { useAppDispatch } from '../../hooks';
 import { registerUser } from '../../store/action';
-import { getRandomElement } from '../../utils';
-import { AppRoute, CITIES } from '../../const';
-import { setCity } from '../../store/site-process/site-process';
+
+const REGISTER_FORM_LIMITS = {
+  nameLength: { min: 1, max: 15 },
+  passwordLength: { min: 6, max: 12 },
+} as const;
 
 const Register = (): JSX.Element => {
   const dispatch = useAppDispatch();
@@ -20,11 +21,6 @@ const Register = (): JSX.Element => {
       password: String(formData.get('password') ?? ''),
       type: formData.has('isPro') ? 'pro' : 'regular',
     }));
-  };
-
-  const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const cityName = e.currentTarget.textContent as CityName;
-    dispatch(setCity(cityName));
   };
 
   return (
@@ -41,8 +37,8 @@ const Register = (): JSX.Element => {
                 name="name"
                 placeholder="Name"
                 required
-                minLength={1}
-                maxLength={15}
+                minLength={REGISTER_FORM_LIMITS.nameLength.min}
+                maxLength={REGISTER_FORM_LIMITS.nameLength.max}
               />
             </div>
             <div className="login__input-wrapper form__input-wrapper">
@@ -63,8 +59,8 @@ const Register = (): JSX.Element => {
                 name="password"
                 placeholder="Password"
                 required
-                minLength={6}
-                maxLength={12}
+                minLength={REGISTER_FORM_LIMITS.passwordLength.min}
+                maxLength={REGISTER_FORM_LIMITS.passwordLength.max}
               />
             </div>
             <div className="register-form__is-pro-wrapper">
@@ -85,13 +81,7 @@ const Register = (): JSX.Element => {
             </button>
           </form>
         </section>
-        <section className="locations locations--login locations--current">
-          <div className="locations__item">
-            <Link className="locations__item-link" onClick={handleLinkClick} to={AppRoute.Root}>
-              <span>{getRandomElement<CityName>(CITIES)}</span>
-            </Link>
-          </div>
-        </section>
+        <RandomCityLink />
       </div>
     </main>
   );

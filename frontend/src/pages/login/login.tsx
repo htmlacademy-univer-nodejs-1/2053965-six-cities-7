@@ -1,12 +1,9 @@
-import type { FormEvent, MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
+import type { FormEvent } from 'react';
 
-import type { CityName, UserAuth } from '../../types/types';
+import RandomCityLink from '../../components/random-city-link/random-city-link';
+import type { UserAuth } from '../../types/types';
 import { useAppDispatch } from '../../hooks';
 import { loginUser } from '../../store/action';
-import { getRandomElement } from '../../utils';
-import { AppRoute, CITIES } from '../../const';
-import { setCity } from '../../store/site-process/site-process';
 
 const Login = (): JSX.Element => {
   const dispatch = useAppDispatch();
@@ -19,11 +16,6 @@ const Login = (): JSX.Element => {
     const data = Object.fromEntries(formData);
 
     dispatch(loginUser(data));
-  };
-
-  const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const cityName = e.currentTarget.textContent as CityName;
-    dispatch(setCity(cityName));
   };
 
   return (
@@ -62,13 +54,7 @@ const Login = (): JSX.Element => {
             </button>
           </form>
         </section>
-        <section className="locations locations--login locations--current">
-          <div className="locations__item">
-            <Link className="locations__item-link" onClick={handleLinkClick} to={AppRoute.Root}>
-              <span>{getRandomElement<CityName>(CITIES)}</span>
-            </Link>
-          </div>
-        </section>
+        <RandomCityLink />
       </div>
     </main>
   );

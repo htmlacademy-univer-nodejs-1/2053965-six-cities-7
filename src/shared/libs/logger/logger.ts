@@ -1,14 +1,21 @@
+import {fileURLToPath} from 'node:url';
 import {injectable} from 'inversify';
 import {pino} from 'pino';
 import type {Logger as PinoLogger} from 'pino';
 import type {Logger as LoggerInterface} from './logger.interface.js';
+
+const LOG_FILE_PATH = fileURLToPath(new URL('../../../../logs/six-cities.log', import.meta.url));
 
 @injectable()
 export class LoggerService implements LoggerInterface {
   private readonly logger: PinoLogger;
 
   constructor() {
-    this.logger = pino();
+    const file = pino.destination({dest: LOG_FILE_PATH, mkdir: true, sync: true});
+    this.logger = pino({}, pino.multistream([
+      {stream: process.stdout},
+      {stream: file},
+    ]));
   }
 
   public info(message: string, ...args: unknown[]): void {

@@ -35,7 +35,7 @@ const SortingList = ({
       >
         {Sorting[activeSorting]}
         <svg className="places__sorting-arrow" width="7" height="4">
-          <use xlinkHref="#icon-arrow-select"></use>
+          <use href="#icon-arrow-select"></use>
         </svg>
       </span>
       {isOpened && (

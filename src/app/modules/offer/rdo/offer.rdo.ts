@@ -2,6 +2,14 @@ import {Expose, Type} from 'class-transformer';
 import type {Amenity, City, Coordinates, OfferType} from '../../../../shared/types/index.js';
 import {UserRdo} from '../../user/index.js';
 
+class CoordinatesRdo implements Coordinates {
+  @Expose()
+  public latitude!: number;
+
+  @Expose()
+  public longitude!: number;
+}
+
 export class OfferRdo {
   @Expose()
   public id!: string;
@@ -56,5 +64,6 @@ export class OfferRdo {
   public commentsCount!: number;
 
   @Expose()
-  public coordinates!: Coordinates;
+  @Type(() => CoordinatesRdo)
+  public coordinates!: CoordinatesRdo;
 }

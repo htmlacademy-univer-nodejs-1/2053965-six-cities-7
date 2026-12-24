@@ -96,7 +96,7 @@ export class UserController extends BaseController {
   }
 
   public async login({body}: LoginUserRequest, res: Response): Promise<void> {
-    const user = await this.userService.verifyUser(body.email, body.password, this.config.get('salt'));
+    const user = await this.userService.authenticate(body.email, body.password, this.config.get('salt'));
 
     if (!user) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Неверный email или пароль', 'UserController');
