@@ -24,7 +24,7 @@ export class FavoriteController extends BaseController {
 
     this.addRoute({path: '/', method: HttpMethod.Get, handler: this.index, middlewares: [requireAuth, userExists]});
     this.addRoute({path: '/:offerId', method: HttpMethod.Put, handler: this.create, middlewares: validateFavorite});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: validateFavorite});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.removeFromFavorites, middlewares: validateFavorite});
   }
 
   public async index(req: Request, res: Response): Promise<void> {
@@ -40,7 +40,7 @@ export class FavoriteController extends BaseController {
     this.noContent(res);
   }
 
-  public async delete(req: Request, res: Response): Promise<void> {
+  public async removeFromFavorites(req: Request, res: Response): Promise<void> {
     await this.userService.removeFromFavorites(requireUserId(req), req.params.offerId);
     this.noContent(res);
   }

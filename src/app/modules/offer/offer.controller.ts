@@ -53,7 +53,7 @@ export class OfferController extends BaseController {
       handler: this.update,
       middlewares: [requireAuth, validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, true)],
     });
-    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [requireAuth, validateOfferId]});
+    this.addRoute({path: '/offers/:offerId', method: HttpMethod.Delete, handler: this.deleteOffer, middlewares: [requireAuth, validateOfferId]});
     this.addRoute({path: '/cities/:city/offers', method: HttpMethod.Get, handler: this.indexByCity});
   }
 
@@ -90,7 +90,7 @@ export class OfferController extends BaseController {
     this.ok(res, fillDTO(OfferRdo, offer));
   }
 
-  public async delete(req: ShowRequest, res: Response): Promise<void> {
+  public async deleteOffer(req: ShowRequest, res: Response): Promise<void> {
     const offer = await this.offerService.deleteById(req.params.offerId, requireUserId(req));
 
     if (!offer) {
