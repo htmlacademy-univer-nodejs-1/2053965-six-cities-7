@@ -28,6 +28,7 @@ import {
 import { getUser } from '../../store/user-process/selectors';
 import Bookmark from '../../components/bookmark/bookmark';
 import { AppRoute, SubmitStatus } from '../../const';
+import { getOfferImageSource } from '../../offer-images';
 
 const Property = (): JSX.Element => {
   const { id: routeId } = useParams();
@@ -111,7 +112,7 @@ const Property = (): JSX.Element => {
             <div className="property__gallery">
               {images.map((image) => (
                 <div key={image} className="property__image-wrapper">
-                  <img className="property__image" src={image} alt="Studio" />
+                  <img className="property__image" src={getOfferImageSource(image)} alt="Studio" />
                 </div>
               ))}
             </div>

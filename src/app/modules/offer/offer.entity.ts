@@ -11,6 +11,15 @@ import {
 
 import {UserEntity} from '../user/user.entity.js';
 
+@modelOptions({schemaOptions: {_id: false, id: false}})
+class OfferCoordinates implements Coordinates {
+  @prop({required: true, min: -90, max: 90})
+  public latitude!: number;
+
+  @prop({required: true, min: -180, max: 180})
+  public longitude!: number;
+}
+
 export interface OfferEntity extends defaultClasses.Base {
 }
 
@@ -94,7 +103,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
 
   @prop({
     required: true,
-    type: () => Object,
+    type: () => OfferCoordinates,
   })
   public coordinates!: Coordinates;
 }
