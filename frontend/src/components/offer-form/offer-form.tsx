@@ -8,17 +8,17 @@ import { CITIES, CityLocation, GOODS, TYPES } from '../../const';
 import { capitalize } from '../../utils';
 
 enum FormFieldName {
-  title = 'title',
-  description = 'description',
-  cityName = 'cityName',
-  previewImage = 'previewImage',
-  photo = 'photo',
-  isPremium = 'isPremium',
-  type = 'type',
-  bedrooms = 'bedrooms',
-  maxAdults = 'maxAdults',
-  price = 'price',
-  good = 'good-',
+  Title = 'title',
+  Description = 'description',
+  CityName = 'cityName',
+  PreviewImage = 'previewImage',
+  Photo = 'photo',
+  IsPremium = 'isPremium',
+  Type = 'type',
+  Bedrooms = 'bedrooms',
+  MaxAdults = 'maxAdults',
+  Price = 'price',
+  GoodPrefix = 'good-',
 }
 
 const getGoods = (
@@ -26,8 +26,8 @@ const getGoods = (
 ): string[] => {
   const chosenGoods: string[] = [];
   for (const entry of entries) {
-    if (entry[0].startsWith(FormFieldName.good)) {
-      chosenGoods.push(entry[0].slice(5));
+    if (entry[0].startsWith(FormFieldName.GoodPrefix)) {
+      chosenGoods.push(entry[0].slice(FormFieldName.GoodPrefix.length));
     }
   }
   return chosenGoods;
@@ -100,20 +100,20 @@ const OfferForm = <T extends Offer | NewOffer>({
 
     const data = {
       ...offer,
-      title: formData.get(FormFieldName.title),
-      description: formData.get(FormFieldName.description),
-      city: getCity(formData.get(FormFieldName.cityName)),
-      previewImage: formData.get(FormFieldName.previewImage),
-      isPremium: Boolean(formData.get(FormFieldName.isPremium)),
-      type: formData.get(FormFieldName.type),
-      bedrooms: Number(formData.get(FormFieldName.bedrooms)),
-      maxAdults: Number(formData.get(FormFieldName.maxAdults)),
-      price: Number(formData.get(FormFieldName.price)),
+      title: formData.get(FormFieldName.Title),
+      description: formData.get(FormFieldName.Description),
+      city: getCity(formData.get(FormFieldName.CityName)),
+      previewImage: formData.get(FormFieldName.PreviewImage),
+      isPremium: Boolean(formData.get(FormFieldName.IsPremium)),
+      type: formData.get(FormFieldName.Type),
+      bedrooms: Number(formData.get(FormFieldName.Bedrooms)),
+      maxAdults: Number(formData.get(FormFieldName.MaxAdults)),
+      price: Number(formData.get(FormFieldName.Price)),
       goods,
       location: chosenLocation,
     };
 
-    const photos = formData.getAll(FormFieldName.photo).map((photo) => String(photo).trim());
+    const photos = formData.getAll(FormFieldName.Photo).map((photo) => String(photo).trim());
     onSubmit(data, photos);
   };
 
@@ -132,7 +132,7 @@ const OfferForm = <T extends Offer | NewOffer>({
           <input
             className="form__input title-fieldset__text-input"
             placeholder="Title"
-            name={FormFieldName.title}
+            name={FormFieldName.Title}
             id="title"
             required
             minLength={10}
@@ -144,7 +144,7 @@ const OfferForm = <T extends Offer | NewOffer>({
           <input
             className="form__input"
             type="checkbox"
-            name={FormFieldName.isPremium}
+            name={FormFieldName.IsPremium}
             id="isPremium"
             defaultChecked={isPremium}
           />
@@ -160,7 +160,7 @@ const OfferForm = <T extends Offer | NewOffer>({
         <textarea
           className="form__input offer-form__textarea"
           placeholder="Description"
-          name={FormFieldName.description}
+          name={FormFieldName.Description}
           id="description"
           required
           minLength={20}
@@ -176,7 +176,7 @@ const OfferForm = <T extends Offer | NewOffer>({
           className="form__input offer-form__text-input"
           type="text"
           placeholder="Preview image"
-          name={FormFieldName.previewImage}
+          name={FormFieldName.PreviewImage}
           id="previewImage"
           required
           defaultValue={previewImage}
@@ -191,7 +191,7 @@ const OfferForm = <T extends Offer | NewOffer>({
               className="form__input offer-form__text-input"
               type="text"
               id={`photo-${index}`}
-              name={FormFieldName.photo}
+              name={FormFieldName.Photo}
               defaultValue={images[index]}
               required
             />
@@ -206,7 +206,7 @@ const OfferForm = <T extends Offer | NewOffer>({
           <Select
             className="type-fieldset__select"
             classNamePrefix="react-select"
-            name={FormFieldName.type}
+            name={FormFieldName.Type}
             id="type"
             defaultValue={{ value: type, label: capitalize(type) }}
             options={TYPES.map((typeItem) => ({
@@ -223,7 +223,7 @@ const OfferForm = <T extends Offer | NewOffer>({
             className="form__input type-fieldset__number-input"
             type="number"
             placeholder="100"
-            name={FormFieldName.price}
+            name={FormFieldName.Price}
             id="price"
             required
             min={100}
@@ -239,7 +239,7 @@ const OfferForm = <T extends Offer | NewOffer>({
             className="form__input type-fieldset__number-input"
             type="number"
             placeholder="1"
-            name={FormFieldName.bedrooms}
+            name={FormFieldName.Bedrooms}
             id="bedrooms"
             required
             step={1}
@@ -256,7 +256,7 @@ const OfferForm = <T extends Offer | NewOffer>({
             className="form__input type-fieldset__number-input"
             type="number"
             placeholder="1"
-            name={FormFieldName.maxAdults}
+            name={FormFieldName.MaxAdults}
             id="maxAdults"
             required
             step={1}
@@ -275,7 +275,7 @@ const OfferForm = <T extends Offer | NewOffer>({
               <input
                 type="checkbox"
                 id={good}
-                name={`${FormFieldName.good}${good}`}
+                name={`${FormFieldName.GoodPrefix}${good}`}
                 defaultChecked={chosenGoods.includes(good)}
               />
               <label className="goods-list__label" htmlFor={good}>
@@ -292,7 +292,7 @@ const OfferForm = <T extends Offer | NewOffer>({
         <Select
           className="location-picker__select"
           classNamePrefix="react-select"
-          name={FormFieldName.cityName}
+          name={FormFieldName.CityName}
           id="cityName"
           defaultValue={{ value: city.name, label: city.name }}
           options={CITIES.map((cityItem) => ({

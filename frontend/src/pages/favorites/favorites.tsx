@@ -13,9 +13,9 @@ const Favorites = (): JSX.Element => {
   const favoriteOffersStatus = useAppSelector(getFavoriteOffersStatus);
   const favoriteOffers = useAppSelector(getFavoriteOffers);
 
-  const groupedOffersByCity = favoriteOffers.reduce<Record<string, CityOffer[]>>((acc, offer) => {
-    (acc[offer.city] ??= []).push(offer);
-    return acc;
+  const groupedOffersByCity = favoriteOffers.reduce<Record<string, CityOffer[]>>((offersByCity, offer) => {
+    (offersByCity[offer.city] ??= []).push(offer);
+    return offersByCity;
   }, {});
 
   if (favoriteOffersStatus === SubmitStatus.Still || favoriteOffersStatus === SubmitStatus.Pending) {
