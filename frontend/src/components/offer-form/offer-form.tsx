@@ -7,6 +7,17 @@ import LocationPicker from '../location-picker/location-picker';
 import { CITIES, CityLocation, GOODS, TYPES } from '../../const';
 import { capitalize } from '../../utils';
 
+const OFFER_FORM_LIMITS = {
+  titleLength: { min: 10, max: 100 },
+  descriptionLength: { min: 20, max: 1024 },
+  price: { min: 100, max: 100000 },
+  bedrooms: { min: 1, max: 8 },
+  maxAdults: { min: 1, max: 10 },
+} as const;
+const PHOTO_COUNT = 6;
+const MIN_AMENITY_COUNT = 1;
+const INTEGER_STEP = 1;
+
 enum FormFieldName {
   Title = 'title',
   Description = 'description',
@@ -51,8 +62,6 @@ type OfferFormProps<T> = {
   isSubmitting?: boolean;
 };
 
-const PHOTO_COUNT = 6;
-
 const OfferForm = <T extends Offer | NewOffer>({
   offer,
   onSubmit,
@@ -93,7 +102,7 @@ const OfferForm = <T extends Offer | NewOffer>({
     const formData = new FormData(e.currentTarget);
     const goods = getGoods(formData.entries());
 
-    if (goods.length === 0) {
+    if (goods.length < MIN_AMENITY_COUNT) {
       setHasGoodsError(true);
       return;
     }
@@ -135,8 +144,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.Title}
             id="title"
             required
-            minLength={10}
-            maxLength={100}
+            minLength={OFFER_FORM_LIMITS.titleLength.min}
+            maxLength={OFFER_FORM_LIMITS.titleLength.max}
             defaultValue={title}
           />
         </div>
@@ -163,8 +172,8 @@ const OfferForm = <T extends Offer | NewOffer>({
           name={FormFieldName.Description}
           id="description"
           required
-          minLength={20}
-          maxLength={1024}
+          minLength={OFFER_FORM_LIMITS.descriptionLength.min}
+          maxLength={OFFER_FORM_LIMITS.descriptionLength.max}
           defaultValue={description}
         />
       </div>
@@ -226,8 +235,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.Price}
             id="price"
             required
-            min={100}
-            max={100000}
+            min={OFFER_FORM_LIMITS.price.min}
+            max={OFFER_FORM_LIMITS.price.max}
             defaultValue={price}
           />
         </div>
@@ -242,9 +251,9 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.Bedrooms}
             id="bedrooms"
             required
-            step={1}
-            min={1}
-            max={8}
+            step={INTEGER_STEP}
+            min={OFFER_FORM_LIMITS.bedrooms.min}
+            max={OFFER_FORM_LIMITS.bedrooms.max}
             defaultValue={bedrooms}
           />
         </div>
@@ -259,9 +268,9 @@ const OfferForm = <T extends Offer | NewOffer>({
             name={FormFieldName.MaxAdults}
             id="maxAdults"
             required
-            step={1}
-            min={1}
-            max={10}
+            step={INTEGER_STEP}
+            min={OFFER_FORM_LIMITS.maxAdults.min}
+            max={OFFER_FORM_LIMITS.maxAdults.max}
             defaultValue={maxAdults}
           />
         </div>

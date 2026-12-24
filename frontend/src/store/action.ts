@@ -21,7 +21,7 @@ export const Action = {
   LOGOUT_USER: 'user/logout',
   FETCH_USER_STATUS: 'user/fetch-status',
   REGISTER_USER: 'user/register'
-};
+} as const;
 
 type Extra = {
   api: AxiosInstance;

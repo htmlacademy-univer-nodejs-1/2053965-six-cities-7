@@ -8,6 +8,11 @@ import { getRandomElement } from '../../utils';
 import { AppRoute, CITIES } from '../../const';
 import { setCity } from '../../store/site-process/site-process';
 
+const REGISTER_FORM_LIMITS = {
+  nameLength: { min: 1, max: 15 },
+  passwordLength: { min: 6, max: 12 },
+} as const;
+
 const Register = (): JSX.Element => {
   const dispatch = useAppDispatch();
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -41,8 +46,8 @@ const Register = (): JSX.Element => {
                 name="name"
                 placeholder="Name"
                 required
-                minLength={1}
-                maxLength={15}
+                minLength={REGISTER_FORM_LIMITS.nameLength.min}
+                maxLength={REGISTER_FORM_LIMITS.nameLength.max}
               />
             </div>
             <div className="login__input-wrapper form__input-wrapper">
@@ -63,8 +68,8 @@ const Register = (): JSX.Element => {
                 name="password"
                 placeholder="Password"
                 required
-                minLength={6}
-                maxLength={12}
+                minLength={REGISTER_FORM_LIMITS.passwordLength.min}
+                maxLength={REGISTER_FORM_LIMITS.passwordLength.max}
               />
             </div>
             <div className="register-form__is-pro-wrapper">

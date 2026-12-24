@@ -4,6 +4,8 @@ import {isAmenity, isCity, isOfferType, isUserType} from '../../types/index.js';
 import type {Amenity, City, Offer, OfferType, UserType,} from '../../types/index.js';
 import type {FileReaderInterface} from './file-reader.interface.js';
 
+const TSV_FIELD_COUNT = 22;
+
 export class TsvFileReader implements FileReaderInterface<Offer> {
   public constructor(private readonly filename: string) {
   }
@@ -31,9 +33,9 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
   }
 
   private parseOffer(lines: string[]): Offer {
-    if (lines.length !== 22) {
+    if (lines.length !== TSV_FIELD_COUNT) {
       throw new Error(
-        `Некорректное количество полей: ожидалось 22, получено ${lines.length}`
+        `Некорректное количество полей: ожидалось ${TSV_FIELD_COUNT}, получено ${lines.length}`
       );
     }
 

@@ -14,7 +14,8 @@ const Favorites = (): JSX.Element => {
   const favoriteOffers = useAppSelector(getFavoriteOffers);
 
   const groupedOffersByCity = favoriteOffers.reduce<Record<string, CityOffer[]>>((offersByCity, offer) => {
-    (offersByCity[offer.city] ??= []).push(offer);
+    offersByCity[offer.city] ??= [];
+    offersByCity[offer.city].push(offer);
     return offersByCity;
   }, {});
 
