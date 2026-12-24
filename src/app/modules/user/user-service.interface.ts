@@ -10,7 +10,7 @@ export interface UserServiceInterface {
   updateAvatar(id: string, avatar: string): Promise<boolean>;
   findById(id: string): Promise<DocumentType<UserEntity> | null>;
   findOrCreate(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>>;
-  verifyUser(email: string, password: string, salt: string): Promise<DocumentType<UserEntity> | null>;
+  authenticate(email: string, password: string, salt: string): Promise<DocumentType<UserEntity> | null>;
   findFavorites(userId: string): Promise<DocumentType<OfferEntity>[]>;
   findFavoriteIds(userId: string): Promise<Set<string>>;
   addToFavorites(userId: string, offerId: string): Promise<DocumentType<UserEntity> | null>;

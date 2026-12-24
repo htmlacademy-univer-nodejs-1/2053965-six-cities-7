@@ -24,7 +24,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
           continue;
         }
 
-        yield this.parseOffer(line.split('\t'));
+        yield TsvFileReader.parseOffer(line.split('\t'));
       }
     } finally {
       lineReader.close();
@@ -32,7 +32,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
     }
   }
 
-  private parseOffer(lines: string[]): Offer {
+  private static parseOffer(lines: string[]): Offer {
     if (lines.length !== TSV_FIELD_COUNT) {
       throw new Error(
         `Некорректное количество полей: ожидалось ${TSV_FIELD_COUNT}, получено ${lines.length}`
@@ -68,23 +68,23 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
       title,
       description,
       postDate: new Date(postDate),
-      city: this.parseCity(city),
+      city: TsvFileReader.parseCity(city),
       previewImage,
       photos: photos.split(';'),
       isPremium: isPremium === 'true',
       isFavorite: isFavorite === 'true',
       rating: Number(rating),
-      type: this.parseOfferType(type),
+      type: TsvFileReader.parseOfferType(type),
       rooms: Number(rooms),
       guests: Number(guests),
       price: Number(price),
-      amenities: amenities.split(';').map((amenity) => this.parseAmenity(amenity)),
+      amenities: amenities.split(';').map(TsvFileReader.parseAmenity),
       author: {
         name: authorName,
         email: authorEmail,
         avatar: authorAvatar || undefined,
         password: authorPassword,
-        type: this.parseUserType(authorType),
+        type: TsvFileReader.parseUserType(authorType),
       },
       commentsCount: Number(commentsCount),
       coordinates: {
@@ -94,7 +94,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
     };
   }
 
-  private parseCity(value: string): City {
+  private static parseCity(value: string): City {
     if (!isCity(value)) {
       throw new Error(`Неизвестный город: ${value}`);
     }
@@ -102,7 +102,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
     return value;
   }
 
-  private parseOfferType(value: string): OfferType {
+  private static parseOfferType(value: string): OfferType {
     if (!isOfferType(value)) {
       throw new Error(`Неизвестный тип жилья: ${value}`);
     }
@@ -110,7 +110,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
     return value;
   }
 
-  private parseUserType(value: string): UserType {
+  private static parseUserType(value: string): UserType {
     if (!isUserType(value)) {
       throw new Error(`Неизвестный тип пользователя: ${value}`);
     }
@@ -118,7 +118,7 @@ export class TsvFileReader implements FileReaderInterface<Offer> {
     return value;
   }
 
-  private parseAmenity(value: string): Amenity {
+  private static parseAmenity(value: string): Amenity {
     const amenity = value.trim();
     if (!isAmenity(amenity)) {
       throw new Error(`Неизвестное удобство: ${amenity}`);
